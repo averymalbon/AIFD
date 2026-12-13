@@ -1,0 +1,3955 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAISON VÉRA · Virtual Makeup Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif']
+          },
+          colors: {
+            noir: {
+              950: '#0a0a0a',
+              900: '#121212',
+              850: '#181818',
+              800: '#202020',
+              700: '#2c2c2c'
+            },
+            bone: {
+              50: '#faf8f4',
+              100: '#f5f2eb',
+              200: '#e6e0d4',
+              300: '#c7c0b3',
+              400: '#9e978b',
+              500: '#736e65'
+            },
+            champagne: {
+              200: '#ebdbc0',
+              300: '#dfc492',
+              400: '#c9a96e',
+              500: '#b08e52',
+              600: '#8f703b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background-color: #0a0a0a;
+      color: #f5f2eb;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #121212; }
+    ::-webkit-scrollbar-thumb { background: #2c2c2c; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4a453b; }
+
+    /* Range slider styling — Champagne Gold */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 9999px;
+      background: #282622;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #c9a96e;
+      border: 2px solid #f5f2eb;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(201, 169, 110, 0.35);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #c9a96e;
+      border: 2px solid #f5f2eb;
+      cursor: pointer;
+    }
+
+    /* Multi-layered canvas stage */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 3 / 4;
+      border-radius: 2px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #201e1a 0%, #0a0a0a 100%);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(245, 242, 235, 0.14);
+      user-select: none;
+      touch-action: none;
+    }
+    .stage-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    #makeup-layers-group {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #split-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(245, 242, 235, 0.9);
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.8);
+      cursor: ew-resize;
+      z-index: 40;
+      touch-action: none;
+    }
+    #split-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: #121212;
+      border: 2px solid #c9a96e;
+      color: #f5f2eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    /* Vanity Mirror Lighting Modes */
+    #layer-base,
+    #makeup-layers-group,
+    #layer-highlighter,
+    #layer-specular,
+    #layer-gemstones {
+      transition: filter 0.35s ease;
+    }
+    #lighting-overlay {
+      z-index: 25;
+      opacity: 0;
+      transition: opacity 0.35s ease, background 0.35s ease;
+    }
+    #stage-wrapper.lighting-golden #layer-base,
+    #stage-wrapper.lighting-golden #makeup-layers-group {
+      filter: sepia(0.18) saturate(1.16) brightness(1.04) contrast(1.03);
+    }
+    #stage-wrapper.lighting-golden #lighting-overlay {
+      opacity: 1;
+      background: linear-gradient(135deg, rgba(255, 176, 84, 0.24) 0%, rgba(242, 132, 68, 0.10) 55%, rgba(120, 48, 22, 0.14) 100%);
+      mix-blend-mode: soft-light;
+    }
+    #stage-wrapper.lighting-candle #layer-base,
+    #stage-wrapper.lighting-candle #makeup-layers-group {
+      filter: sepia(0.28) brightness(0.84) contrast(1.12) saturate(1.08);
+    }
+    #stage-wrapper.lighting-candle #lighting-overlay {
+      opacity: 1;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 184, 96, 0.22) 0%, rgba(168, 82, 26, 0.16) 52%, rgba(10, 5, 3, 0.56) 100%);
+      mix-blend-mode: normal;
+    }
+    #stage-wrapper.lighting-flash #layer-base,
+    #stage-wrapper.lighting-flash #makeup-layers-group {
+      filter: contrast(1.18) brightness(1.09) saturate(1.06) hue-rotate(-3deg);
+    }
+    #stage-wrapper.lighting-flash #layer-highlighter,
+    #stage-wrapper.lighting-flash #layer-specular,
+    #stage-wrapper.lighting-flash #layer-gemstones {
+      filter: brightness(1.38) contrast(1.22) drop-shadow(0 0 4px rgba(225, 242, 255, 0.65));
+    }
+    #stage-wrapper.lighting-flash #lighting-overlay {
+      opacity: 1;
+      background: radial-gradient(circle at 50% 38%, rgba(235, 246, 255, 0.20) 0%, rgba(190, 218, 255, 0.05) 48%, rgba(6, 10, 18, 0.34) 100%);
+      mix-blend-mode: normal;
+    }
+
+    /* Subtle 3% matte paper / film grain overlay */
+    .film-grain-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+      opacity: 0.03;
+      mix-blend-mode: overlay;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-noir-950 text-bone-100 antialiased">
+
+  <!-- Barely-There Matte Film Grain Texture -->
+  <svg class="film-grain-overlay" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <filter id="studio-film-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#studio-film-grain)" />
+  </svg>
+
+  <!-- Top Studio Header -->
+  <header class="sticky top-0 z-40 border-b border-bone-100/10 bg-noir-950/95 backdrop-blur-md">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span class="font-serif text-xl sm:text-2xl font-semibold tracking-[0.26em] text-bone-100 leading-none select-none">MAISON VÉRA</span>
+        <span class="hidden sm:inline-block h-4 w-px bg-champagne-400/35"></span>
+        <span class="hidden sm:inline text-[11px] uppercase tracking-[0.2em] text-bone-400">Virtual Makeup Studio</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button id="btn-random-look" type="button"
+          class="px-3 py-2 rounded-sm text-xs font-medium bg-noir-900 hover:bg-noir-800 text-bone-200 border border-bone-100/15 transition flex items-center gap-1.5"
+          title="Generate a random look">
+          <svg class="w-3.5 h-3.5 text-champagne-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+          </svg>
+          <span class="hidden md:inline">Random Look</span>
+        </button>
+
+        <button id="btn-reset-all" type="button"
+          class="px-3 py-2 rounded-sm text-xs font-medium bg-noir-900 hover:bg-noir-800 text-bone-200 border border-bone-100/15 transition flex items-center gap-1.5"
+          title="Reset all makeup layers">
+          <svg class="w-3.5 h-3.5 text-bone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span class="hidden sm:inline">Reset Face</span>
+        </button>
+
+        <div class="relative">
+          <button id="btn-export" type="button"
+            class="px-3.5 py-2 rounded-sm text-xs font-semibold bg-bone-100 hover:bg-champagne-200 text-noir-950 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Export PNG</span>
+            <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+
+          <!-- Export Options Popover -->
+          <div id="export-popover" class="hidden absolute right-0 mt-2 w-60 rounded-sm bg-noir-950 border border-bone-100/15 shadow-2xl p-1.5 divide-y divide-bone-100/10 z-50">
+            <button id="btn-export-png" type="button"
+              class="w-full px-3 py-2.5 rounded-none hover:bg-noir-900 text-left transition flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-bone-300 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/>
+              </svg>
+              <div>
+                <p class="text-xs font-semibold text-bone-100">Portrait PNG</p>
+                <p class="text-[10px] text-bone-400">Clean finished face only</p>
+              </div>
+            </button>
+            <button id="btn-export-lookcard" type="button"
+              class="w-full px-3 py-2.5 rounded-none hover:bg-noir-900 text-left transition flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-champagne-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+              </svg>
+              <div>
+                <p class="text-xs font-semibold text-champagne-300">Editorial Look Card</p>
+                <p class="text-[10px] text-bone-400">Portrait + matched product recipe</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-open-cart" type="button"
+          class="relative px-3 py-2 rounded-sm text-xs font-semibold bg-noir-900 hover:bg-noir-800 text-bone-100 border border-bone-100/15 transition flex items-center gap-1.5"
+          title="View Shopping Bag & Market Matches">
+          <svg class="w-4 h-4 text-champagne-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"/>
+          </svg>
+          <span class="hidden sm:inline">Bag</span>
+          <span id="cart-badge-count" class="min-w-[18px] h-[18px] px-1 rounded-sm bg-champagne-400 text-noir-950 text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <div class="relative">
+          <button id="btn-studio-settings" type="button"
+            class="w-9 h-9 rounded-sm bg-noir-900 hover:bg-noir-800 text-bone-300 hover:text-bone-100 border border-bone-100/15 transition flex items-center justify-center"
+            title="Studio Settings">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </button>
+
+          <!-- Settings Popover -->
+          <div id="settings-popover" class="hidden absolute right-0 mt-2 w-72 rounded-sm bg-noir-950 border border-bone-100/15 shadow-2xl p-3.5 space-y-3 z-50">
+            <div class="flex items-center justify-between pb-2 border-b border-bone-100/10">
+              <span class="font-serif text-sm font-semibold text-bone-100">Studio Settings</span>
+              <button id="btn-close-settings" type="button" class="text-xs text-bone-400 hover:text-bone-100">✕</button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-medium text-bone-200">Face Tracking Mesh</p>
+                <p class="text-[10px] text-bone-500">Show landmarks on photo/webcam</p>
+              </div>
+              <button id="btn-toggle-mesh" type="button"
+                class="px-2.5 py-1 rounded-sm text-[11px] font-medium bg-noir-900 hover:bg-noir-800 border border-bone-100/15 text-bone-300 transition shrink-0">
+                Off
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Studio Workspace -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+
+    <!-- LEFT SIDEBAR: Model Selection, Media Input & Quick Looks -->
+    <aside class="lg:col-span-3 py-6 lg:pr-8 lg:border-r lg:border-bone-100/10 divide-y divide-bone-100/10">
+
+      <!-- Preset Models Section -->
+      <div class="pb-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-base font-semibold tracking-wide text-bone-100">Studio Models</h2>
+        </div>
+
+        <div id="model-grid" class="grid grid-cols-2 gap-3"></div>
+
+        <!-- Upload Photo & Webcam Controls -->
+        <div class="pt-5 border-t border-bone-100/10 space-y-3">
+          <h3 class="font-serif text-base font-semibold tracking-wide text-bone-100">Your Portrait</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label for="photo-upload-input"
+              class="cursor-pointer py-2.5 px-2.5 rounded-sm bg-noir-900 hover:bg-noir-850 border border-bone-100/10 hover:border-champagne-400/50 text-xs font-medium text-bone-200 flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4 text-champagne-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+              </svg>
+              <span>Upload</span>
+            </label>
+            <input id="photo-upload-input" type="file" accept="image/*" class="hidden" />
+
+            <button id="btn-webcam" type="button"
+              class="py-2.5 px-2.5 rounded-sm bg-noir-900 hover:bg-noir-850 border border-bone-100/10 hover:border-champagne-400/50 text-xs font-medium text-bone-200 flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4 text-champagne-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z"/>
+              </svg>
+              <span id="webcam-btn-text">Webcam</span>
+            </button>
+          </div>
+
+          <button id="btn-freeze-webcam" type="button"
+            class="hidden w-full py-2 px-3 rounded-sm bg-champagne-400/15 hover:bg-champagne-400/25 border border-champagne-400/40 text-xs font-medium text-champagne-300 transition">
+            Freeze Frame
+          </button>
+
+          <!-- MediaPipe Status Indicator -->
+          <div id="mp-status-box" class="hidden rounded-sm bg-noir-900 border border-bone-100/10 px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="mp-status-dot" class="w-2 h-2 rounded-full bg-champagne-400 shrink-0"></span>
+              <span id="mp-status-text" class="text-[11px] text-bone-300 truncate">Loading FaceLandmarker...</span>
+            </div>
+            <span class="text-[10px] text-bone-500 shrink-0">478 pts</span>
+          </div>
+
+          <!-- Manual Fallback Alignment -->
+          <div id="align-panel" class="hidden rounded-sm bg-noir-900 border border-bone-100/10 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-bone-300">Manual Overlay Align</span>
+              <button id="btn-align-reset" type="button" class="text-[10px] text-champagne-400 hover:underline">Reset</button>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-bone-400"><span>Scale</span><span id="align-scale-val">100%</span></div>
+              <input id="align-scale" type="range" min="65" max="140" value="100" class="w-full" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-bone-400"><span>Horizontal (X)</span><span id="align-x-val">0</span></div>
+              <input id="align-x" type="range" min="-120" max="120" value="0" class="w-full" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-bone-400"><span>Vertical (Y)</span><span id="align-y-val">0</span></div>
+              <input id="align-y" type="range" min="-120" max="120" value="0" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Preset Looks -->
+      <div class="pt-6 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-base font-semibold tracking-wide text-bone-100">Quick Studio Looks</h2>
+        </div>
+        <div id="quick-looks" class="grid grid-cols-1 gap-2.5"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: Multi-Layered HTML5 Canvas -->
+    <section class="lg:col-span-5 py-6 lg:px-8 flex flex-col items-center justify-start space-y-4 border-t border-bone-100/10 lg:border-t-0">
+      <!-- Stage Top Toolbar -->
+      <div class="w-full max-w-[520px] flex items-center justify-between gap-2 flex-wrap">
+        <span id="stage-mode-pill" class="px-2.5 py-1 rounded-sm text-[11px] font-medium bg-noir-900 border border-bone-100/10 text-bone-300">
+          Preset Model · Elena
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-split-compare" type="button"
+            class="px-2.5 py-1 rounded-sm text-[11px] font-medium bg-noir-900 hover:bg-noir-800 border border-bone-100/10 text-bone-300 transition">
+            Split Compare
+          </button>
+          <button id="btn-hold-before" type="button"
+            class="px-2.5 py-1 rounded-sm text-[11px] font-medium bg-noir-900 hover:bg-noir-800 border border-bone-100/10 text-bone-300 transition">
+            Hold Before
+          </button>
+        </div>
+      </div>
+
+      <!-- Vanity Mirror Lighting Switcher -->
+      <div id="lighting-switcher" class="w-full max-w-[340px] grid grid-cols-4 border border-bone-100/10 bg-noir-900/60 rounded-sm overflow-hidden divide-x divide-bone-100/10">
+        <button type="button" data-lighting="daylight" title="Studio Daylight — Neutral lighting"
+          class="py-1.5 px-1 text-[10px] font-medium tracking-wide flex items-center justify-center gap-1.5 transition bg-bone-100 text-noir-950 font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-bone-300 border border-noir-950/30 shrink-0"></span>
+          <span>Daylight</span>
+        </button>
+        <button type="button" data-lighting="golden" title="Golden Hour — Warm sunset glow"
+          class="py-1.5 px-1 text-[10px] font-medium tracking-wide flex items-center justify-center gap-1.5 transition text-bone-400 hover:text-bone-100 hover:bg-noir-850">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+          <span>Golden</span>
+        </button>
+        <button type="button" data-lighting="candle" title="Candlelight / Evening — Soft amber dim light"
+          class="py-1.5 px-1 text-[10px] font-medium tracking-wide flex items-center justify-center gap-1.5 transition text-bone-400 hover:text-bone-100 hover:bg-noir-850">
+          <span class="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0"></span>
+          <span>Candle</span>
+        </button>
+        <button type="button" data-lighting="flash" title="Flash / Night Out — High-contrast cool flash"
+          class="py-1.5 px-1 text-[10px] font-medium tracking-wide flex items-center justify-center gap-1.5 transition text-bone-400 hover:text-bone-100 hover:bg-noir-850">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-200 shrink-0"></span>
+          <span>Flash</span>
+        </button>
+      </div>
+
+      <!-- 14-Layer Transparent Canvas Stack -->
+      <div id="stage-wrapper" class="stage-wrapper lighting-daylight">
+        <video id="webcam-video" playsinline autoplay muted class="hidden"></video>
+
+        <!-- Layer 0: Base Model / Uploaded Photo / Webcam -->
+        <canvas id="layer-base" class="stage-layer" width="600" height="800"></canvas>
+
+        <!-- Clipped Makeup + Hair Overlay Group (for Split Compare & Hold Before) -->
+        <div id="makeup-layers-group">
+          <canvas id="layer-hair" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-foundation" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-contour" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-blush" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-highlighter" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-brows" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-eyeshadow-crease" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-eyeshadow-lid" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-eyeshadow-inner" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-eyeliner" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-waterline" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-mascara" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-lipstick" class="stage-layer" width="600" height="800"></canvas>
+          <canvas id="layer-specular" class="stage-layer" style="mix-blend-mode: screen;" width="600" height="800"></canvas>
+          <canvas id="layer-gemstones" class="stage-layer" width="600" height="800"></canvas>
+        </div>
+
+        <!-- Ambient Vanity Lighting Overlay -->
+        <div id="lighting-overlay" class="stage-layer"></div>
+
+        <!-- Debug 478-Point MediaPipe Mesh Layer -->
+        <canvas id="layer-mesh" class="stage-layer hidden" width="600" height="800"></canvas>
+
+        <!-- Split Compare Labels & Draggable Handle -->
+        <div id="split-badge-before" class="hidden absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-sm bg-noir-950/80 border border-bone-100/15 text-[10px] font-semibold tracking-wider uppercase text-bone-200 pointer-events-none">Before</div>
+        <div id="split-badge-after" class="hidden absolute top-3 right-3 z-30 px-2.5 py-0.5 rounded-sm bg-champagne-400/90 text-[10px] font-semibold tracking-wider uppercase text-noir-950 pointer-events-none">After</div>
+        <div id="split-handle" class="hidden" style="left: 50%;">
+          <div id="split-knob">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Subtle Face-Zone Hover Cue -->
+        <div id="face-zone-hint" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 px-2.5 py-0.5 rounded-sm bg-noir-950/85 border border-champagne-400/40 text-[10px] font-medium tracking-[0.14em] uppercase text-champagne-200 pointer-events-none"></div>
+      </div>
+
+      <!-- Large Featured Market Match Under Model's Face -->
+      <div id="shop-match-card" class="hidden w-full max-w-[520px] border-t border-b border-champagne-400/35 bg-noir-900/40 px-4 py-4 space-y-4">
+        <div class="flex items-start gap-4">
+          <div id="shop-match-thumb" class="w-20 h-20 rounded-sm bg-noir-900 border border-bone-100/10 flex items-center justify-center shrink-0 overflow-hidden"></div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-widest text-champagne-400">Market Match</span>
+                  <span id="shop-match-brand" class="text-xs text-bone-400 truncate"></span>
+                </div>
+                <h4 id="shop-match-name" class="font-serif text-xl sm:text-2xl font-semibold text-bone-100 leading-snug mt-0.5"></h4>
+              </div>
+              <span id="shop-match-price" class="text-lg font-semibold text-champagne-300 shrink-0"></span>
+            </div>
+            <p id="shop-match-shade" class="text-xs font-medium text-champagne-200 mt-1"></p>
+            <p id="shop-match-desc" class="text-xs text-bone-300 leading-relaxed mt-1.5"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="btn-add-match-cart" type="button"
+            class="flex-1 py-3 px-4 rounded-sm bg-bone-100 hover:bg-champagne-200 text-noir-950 text-sm font-semibold transition flex items-center justify-center gap-1.5">
+            <span>+ Add to Bag</span>
+          </button>
+          <a id="shop-match-link" href="#" target="_blank" rel="noopener noreferrer"
+            class="py-3 px-5 rounded-sm bg-noir-900 hover:bg-noir-800 border border-bone-100/15 text-bone-100 text-sm font-medium transition shrink-0">
+            Shop Brand ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: 14 Makeup Categories, Swatches & Controls -->
+    <aside class="lg:col-span-4 py-6 lg:pl-8 lg:border-l lg:border-bone-100/10 border-t border-bone-100/10 lg:border-t-0 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-base font-semibold tracking-wide text-bone-100">Makeup Palette</h2>
+      </div>
+
+      <!-- Category Tabs -->
+      <div id="category-tabs" class="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 gap-2"></div>
+
+      <!-- Active Category Controls -->
+      <div class="border-t border-b border-bone-100/10 py-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 id="cat-title" class="font-serif text-lg font-semibold text-bone-100 leading-tight">Lipstick</h3>
+            <p id="cat-selected-name" class="text-xs text-champagne-400">None selected</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-clear-category" type="button"
+              class="text-[11px] px-2.5 py-1 rounded-sm bg-noir-900 hover:bg-noir-800 border border-bone-100/15 text-bone-300 transition">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Swatch Grid -->
+        <div id="swatch-grid" class="grid grid-cols-6 gap-2.5 max-h-[210px] overflow-y-auto pr-1 py-1.5"></div>
+
+        <!-- Opacity / Intensity Slider -->
+        <div class="space-y-2 pt-3.5 border-t border-bone-100/10">
+          <div class="flex items-center justify-between text-xs">
+            <span id="intensity-label" class="text-bone-300 font-medium">Intensity</span>
+            <span id="intensity-value" class="text-champagne-300 font-mono text-[11px]">72%</span>
+          </div>
+          <input id="intensity-slider" type="range" min="10" max="100" value="72" class="w-full" />
+        </div>
+
+        <!-- Finish Selector (Matte / Shimmer / Gloss) -->
+        <div class="space-y-2">
+          <span class="text-xs text-bone-300 font-medium">Finish</span>
+          <div id="finish-options" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Placement / Style Selector -->
+        <div id="style-wrapper" class="space-y-2">
+          <span id="style-label" class="text-xs text-bone-300 font-medium">Style</span>
+          <div id="style-options" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Active Canvas Layers Inspector -->
+      <div class="pt-2 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-bone-400">On Your Face</h3>
+          <div class="flex items-center gap-2">
+            <span id="active-layers-count" class="text-[11px] text-champagne-300 font-medium">0 active</span>
+            <button id="btn-add-look-cart" type="button"
+              class="text-[11px] px-2.5 py-1 rounded-sm bg-champagne-400/15 hover:bg-champagne-400/25 border border-champagne-400/35 text-champagne-200 font-medium transition">
+              + Add Look to Bag
+            </button>
+          </div>
+        </div>
+        <div id="active-layers-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Slide-Over Shopping Bag Drawer -->
+  <div id="cart-backdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm"></div>
+  <aside id="cart-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-noir-950 border-l border-bone-100/15 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-bone-100/10 flex items-center justify-between">
+      <div>
+        <h2 class="font-serif text-xl font-semibold text-bone-100">Your Studio Bag</h2>
+        <p class="text-[11px] text-bone-400">Verified real-world beauty matches for your look</p>
+      </div>
+      <button id="btn-close-cart" type="button" class="w-8 h-8 rounded-sm bg-noir-900 hover:bg-noir-800 border border-bone-100/10 text-bone-300 flex items-center justify-center transition">✕</button>
+    </div>
+
+    <div id="cart-items-list" class="flex-1 overflow-y-auto p-4 divide-y divide-bone-100/10"></div>
+
+    <div class="p-4 border-t border-bone-100/10 bg-noir-950/90 space-y-3">
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-bone-400">Estimated Subtotal</span>
+        <span id="cart-subtotal" class="font-semibold text-bone-100">$0.00</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-copy-cart" type="button"
+          class="py-2.5 px-3 rounded-sm bg-bone-100 hover:bg-champagne-200 text-noir-950 text-xs font-semibold transition">
+          Copy Shopping List
+        </button>
+        <button id="btn-clear-cart" type="button"
+          class="py-2.5 px-3 rounded-sm bg-noir-900 hover:bg-noir-800 border border-bone-100/15 text-bone-300 text-xs font-medium transition">
+          Clear Bag
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Banner -->
+  <div id="studio-toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-2.5 rounded-sm bg-noir-950 border border-champagne-400/45 text-xs font-medium text-bone-100 shadow-2xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. STUDIO CONSTANTS & PRESET MODELS
+    // =========================================================================
+    const VIRTUAL_W = 600;
+    const VIRTUAL_H = 800;
+
+    const PRESET_MODELS = [
+      {
+        id: 'elena',
+        name: 'Elena',
+        toneLabel: 'Fair · Cool',
+        skinBase: '#f3d7c7',
+        skinShadow: '#d9b19e',
+        skinHighlight: '#fff0e6',
+        hairColor: '#3a271f',
+        hairHighlight: '#69493b',
+        eyeColor: '#5c7c89',
+        lipNatural: '#cc8886',
+        browColor: '#4c352b',
+        bgTop: '#24201c',
+        bgBottom: '#11100e',
+        hairStyle: 'waves'
+      },
+      {
+        id: 'sora',
+        name: 'Sora',
+        toneLabel: 'Olive · Warm',
+        skinBase: '#d8ad85',
+        skinShadow: '#b7855c',
+        skinHighlight: '#edd0b2',
+        hairColor: '#1b1817',
+        hairHighlight: '#3b3532',
+        eyeColor: '#4a3525',
+        lipNatural: '#b6746b',
+        browColor: '#251e1b',
+        bgTop: '#22201b',
+        bgBottom: '#100f0d',
+        hairStyle: 'straight'
+      },
+      {
+        id: 'amara',
+        name: 'Amara',
+        toneLabel: 'Medium-Deep · Golden',
+        skinBase: '#9d6642',
+        skinShadow: '#764729',
+        skinHighlight: '#bd855e',
+        hairColor: '#181412',
+        hairHighlight: '#382c26',
+        eyeColor: '#3b2416',
+        lipNatural: '#8c4c45',
+        browColor: '#1f1713',
+        bgTop: '#241e19',
+        bgBottom: '#100e0c',
+        hairStyle: 'curls'
+      },
+      {
+        id: 'zuri',
+        name: 'Zuri',
+        toneLabel: 'Deep · Rich',
+        skinBase: '#5d3824',
+        skinShadow: '#3f2213',
+        skinHighlight: '#7c4e35',
+        hairColor: '#110f0e',
+        hairHighlight: '#2c2522',
+        eyeColor: '#28170f',
+        lipNatural: '#6b3835',
+        browColor: '#14100e',
+        bgTop: '#211c18',
+        bgBottom: '#0e0c0a',
+        hairStyle: 'afro'
+      }
+    ];
+
+    // =========================================================================
+    // 2. 14-CATEGORY MAKEUP & HAIR CATALOG
+    // =========================================================================
+    const RAINBOW_EYESHADOW_SHADES = [
+      { id: 'es-bone', name: 'Alabaster Matte', hex: '#efe1d1' },
+      { id: 'es-champagne', name: 'Champagne Silk', hex: '#e7c8a6' },
+      { id: 'es-taupe', name: 'Velvet Taupe', hex: '#9e8170' },
+      { id: 'es-bronze', name: 'Molten Bronze', hex: '#9c6239' },
+      { id: 'es-copper', name: 'Spiced Copper', hex: '#b85a32' },
+      { id: 'es-espresso', name: 'Rich Espresso', hex: '#462c22' },
+      { id: 'es-slate', name: 'Smoky Charcoal', hex: '#383b44' },
+      { id: 'es-obsidian', name: 'Obsidian Black', hex: '#141418' },
+      { id: 'es-crimson', name: 'Crimson Velvet', hex: '#a81c2e' },
+      { id: 'es-ruby', name: 'Scarlet Pop', hex: '#d92638' },
+      { id: 'es-terracotta', name: 'Warm Terracotta', hex: '#c7593c' },
+      { id: 'es-tangerine', name: 'Electric Tangerine', hex: '#f26a1b' },
+      { id: 'es-peach', name: 'Sunset Peach', hex: '#f29e74' },
+      { id: 'es-marigold', name: 'Marigold Glow', hex: '#f2a922' },
+      { id: 'es-butter', name: 'Buttercream', hex: '#f7dc79' },
+      { id: 'es-canary', name: 'Solar Yellow', hex: '#f5d018' },
+      { id: 'es-gold', name: '24K Gold Foil', hex: '#d6a438' },
+      { id: 'es-chartreuse', name: 'Acid Chartreuse', hex: '#b7db28' },
+      { id: 'es-neon-lime', name: 'Neon Lime', hex: '#6be32b' },
+      { id: 'es-mint', name: 'Frosted Mint', hex: '#7ae3b5' },
+      { id: 'es-sage', name: 'Soft Sage', hex: '#7c9c7d' },
+      { id: 'es-emerald', name: 'Jewel Emerald', hex: '#168a53' },
+      { id: 'es-forest', name: 'Deep Forest', hex: '#134d36' },
+      { id: 'es-olive', name: 'Antique Olive', hex: '#6d7033' },
+      { id: 'es-teal', name: 'Peacock Teal', hex: '#0d8a8a' },
+      { id: 'es-ice-blue', name: 'Ice Sky Blue', hex: '#9ed9f7' },
+      { id: 'es-baby-blue', name: 'Periwinkle Mist', hex: '#7ca2f2' },
+      { id: 'es-cyan', name: 'Electric Cyan', hex: '#12c4e8' },
+      { id: 'es-turquoise', name: 'Lagoon Turquoise', hex: '#18b0b8' },
+      { id: 'es-cerulean', name: 'Cerulean Wave', hex: '#2678d9' },
+      { id: 'es-cobalt', name: 'Cobalt Pop', hex: '#1a45db' },
+      { id: 'es-sapphire', name: 'Royal Sapphire', hex: '#1d2d8c' },
+      { id: 'es-denim', name: 'Smoky Denim', hex: '#3d567a' },
+      { id: 'es-midnight', name: 'Midnight Navy', hex: '#111c40' },
+      { id: 'es-lilac', name: 'Cloud Lilac', hex: '#c8a2f2' },
+      { id: 'es-lavender', name: 'Soft Lavender', hex: '#9b7be0' },
+      { id: 'es-amethyst', name: 'Vibrant Amethyst', hex: '#8338cc' },
+      { id: 'es-orchid', name: 'Neon Orchid', hex: '#b832d9' },
+      { id: 'es-plum', name: 'Velvet Plum', hex: '#5e2359' },
+      { id: 'es-aubergine', name: 'Deep Aubergine', hex: '#38153d' },
+      { id: 'es-indigo', name: 'Cosmic Indigo', hex: '#3a228c' },
+      { id: 'es-blush-pink', name: 'Petal Pink', hex: '#f2b8c6' },
+      { id: 'es-rose-gold', name: 'Rose Gold', hex: '#d98c84' },
+      { id: 'es-bubblegum', name: 'Bubblegum Pink', hex: '#f26bb3' },
+      { id: 'es-hot-pink', name: 'Neon Magenta', hex: '#e61c7c' },
+      { id: 'es-berry', name: 'Crushed Berry', hex: '#9c2459' },
+      { id: 'es-mauve', name: 'Dusty Mauve', hex: '#9c6e7e' },
+      { id: 'es-pearl', name: 'Diamond White', hex: '#f7f7fa' }
+    ];
+
+    const MAKEUP_CATALOG = {
+      hair: {
+        label: 'Hair',
+        short: 'Hair',
+        defaultIntensity: 85,
+        defaultFinish: 'Gloss',
+        styleLabel: 'Hair Type',
+        styles: ['Model Default', 'Natural Afro', 'Voluminous Curls', 'Box Braids', 'High Puff', 'Soft Waves', 'Sleek Straight'],
+        shades: [
+          { id: 'hr-jet', name: 'Jet Black', hex: '#121010' },
+          { id: 'hr-offblack', name: 'Natural Soft Black', hex: '#1e1918' },
+          { id: 'hr-espresso', name: 'Rich Espresso', hex: '#30201a' },
+          { id: 'hr-chestnut', name: 'Warm Chestnut', hex: '#573624' },
+          { id: 'hr-caramel', name: 'Honey Caramel', hex: '#8c5a32' },
+          { id: 'hr-auburn', name: 'Copper Auburn', hex: '#8c371c' },
+          { id: 'hr-ginger', name: 'Spiced Ginger', hex: '#b85725' },
+          { id: 'hr-honey', name: 'Golden Honey Blonde', hex: '#c29350' },
+          { id: 'hr-platinum', name: 'Platinum Blonde', hex: '#e6dac8' },
+          { id: 'hr-silver', name: 'Silver Ash', hex: '#a6acb5' },
+          { id: 'hr-burgundy', name: 'Wine Burgundy', hex: '#5c182a' },
+          { id: 'hr-cherry', name: 'Cherry Cola', hex: '#7a1c28' },
+          { id: 'hr-rose', name: 'Bubblegum Rose', hex: '#db6e9c' },
+          { id: 'hr-violet', name: 'Electric Violet', hex: '#6328a8' },
+          { id: 'hr-cobalt', name: 'Midnight Cobalt', hex: '#1b3e9e' },
+          { id: 'hr-emerald', name: 'Emerald Teal', hex: '#136e5d' }
+        ]
+      },
+      foundation: {
+        label: 'Foundation',
+        short: 'Base',
+        defaultIntensity: 40,
+        defaultFinish: 'Matte',
+        styleLabel: 'Coverage',
+        styles: ['Sheer', 'Natural', 'Full'],
+        shades: [
+          { id: 'f-porcelain', name: '100 Porcelain', hex: '#f5dfd0' },
+          { id: 'f-ivory', name: '120 Warm Ivory', hex: '#f0d3be' },
+          { id: 'f-alabaster', name: '140 Neutral Fair', hex: '#e8c5ae' },
+          { id: 'f-sand', name: '180 Light Sand', hex: '#e0b796' },
+          { id: 'f-buff', name: '210 Golden Buff', hex: '#d7a982' },
+          { id: 'f-olive', name: '240 Warm Olive', hex: '#cc9b72' },
+          { id: 'f-honey', name: '280 Soft Honey', hex: '#c28c61' },
+          { id: 'f-caramel', name: '310 Golden Tan', hex: '#b57b50' },
+          { id: 'f-amber', name: '340 Warm Amber', hex: '#a66b41' },
+          { id: 'f-sienna', name: '370 Rich Sienna', hex: '#945a34' },
+          { id: 'f-chestnut', name: '400 Chestnut Glow', hex: '#824b2a' },
+          { id: 'f-mahogany', name: '420 Warm Mahogany', hex: '#703d21' },
+          { id: 'f-cocoa', name: '440 Deep Cocoa', hex: '#5d311a' },
+          { id: 'f-espresso', name: '460 Rich Espresso', hex: '#4a2514' },
+          { id: 'f-ebony', name: '480 Deep Ebony', hex: '#381b0f' },
+          { id: 'f-truffle', name: '495 Velvet Truffle', hex: '#2c150c' }
+        ]
+      },
+      contour: {
+        label: 'Contour',
+        short: 'Contour',
+        defaultIntensity: 48,
+        defaultFinish: 'Matte',
+        styleLabel: 'Placement',
+        styles: ['Soft Sculpt', 'Chiseled', 'Full + Nose'],
+        shades: [
+          { id: 'ct-ash', name: 'Soft Taupe Shadow', hex: '#9e8473' },
+          { id: 'ct-latte', name: 'Cool Latte', hex: '#8f715d' },
+          { id: 'ct-amber', name: 'Warm Bronze', hex: '#8c5e3c' },
+          { id: 'ct-mocha', name: 'Toasted Mocha', hex: '#785038' },
+          { id: 'ct-cocoa', name: 'Sculpt Cocoa', hex: '#69412b' },
+          { id: 'ct-sienna', name: 'Golden Sienna', hex: '#754426' },
+          { id: 'ct-chestnut', name: 'Deep Chestnut', hex: '#5c331e' },
+          { id: 'ct-espresso', name: 'Rich Espresso', hex: '#4a2716' },
+          { id: 'ct-mahogany', name: 'Deep Mahogany', hex: '#3d1e12' },
+          { id: 'ct-ebony', name: 'True Ebony Sculpt', hex: '#2b140c' },
+          { id: 'ct-neutral-deep', name: 'Neutral Deep Shadow', hex: '#362119' },
+          { id: 'ct-warm-tan', name: 'Sunlit Bronzer', hex: '#9c6841' }
+        ]
+      },
+      blush: {
+        label: 'Blush',
+        short: 'Blush',
+        defaultIntensity: 46,
+        defaultFinish: 'Matte',
+        styleLabel: 'Placement',
+        styles: ['Apples', 'Sculpted', 'Sun-Kissed'],
+        shades: [
+          { id: 'bl-petal', name: 'Soft Petal', hex: '#e89ba8' },
+          { id: 'bl-peach', name: 'Warm Peach', hex: '#e88b6d' },
+          { id: 'bl-coral', name: 'Vibrant Coral', hex: '#e66353' },
+          { id: 'bl-rose', name: 'Dusty Rose', hex: '#c76878' },
+          { id: 'bl-pink', name: 'Hot Doll Pink', hex: '#e6478c' },
+          { id: 'bl-tangerine', name: 'Burnt Tangerine', hex: '#db5b2c' },
+          { id: 'bl-terracotta', name: 'Spiced Terracotta', hex: '#ba553a' },
+          { id: 'bl-brick', name: 'Cinnamon Brick', hex: '#a34133' },
+          { id: 'bl-ruby', name: 'True Ruby Flush', hex: '#b8253c' },
+          { id: 'bl-berry', name: 'Rich Berry', hex: '#8f224b' },
+          { id: 'bl-plum', name: 'Deep Plum Wine', hex: '#6e1c42' },
+          { id: 'bl-raisin', name: 'Spiced Raisin', hex: '#782c36' },
+          { id: 'bl-mauve', name: 'Velvet Mauve', hex: '#a65c72' },
+          { id: 'bl-poppy', name: 'Poppy Red', hex: '#d4333d' }
+        ]
+      },
+      highlighter: {
+        label: 'Highlighter',
+        short: 'Glow',
+        defaultIntensity: 55,
+        defaultFinish: 'Gloss',
+        styleLabel: 'Placement',
+        styles: ['Cheekbones', 'Cheek + Nose', 'Full Glow'],
+        shades: [
+          { id: 'hl-diamond', name: 'Glass Dew Clear', hex: '#fcfaf5' },
+          { id: 'hl-pearl', name: 'Soft Pearl', hex: '#f5e8dc' },
+          { id: 'hl-champagne', name: 'Champagne Dew', hex: '#f0d5a8' },
+          { id: 'hl-rose', name: 'Rose Quartz Glow', hex: '#f0c4c8' },
+          { id: 'hl-peach', name: 'Peach Nectar', hex: '#f2c1a2' },
+          { id: 'hl-gold', name: 'Liquid Gold', hex: '#e6b85c' },
+          { id: 'hl-amber', name: 'Golden Amber', hex: '#d9994a' },
+          { id: 'hl-bronze', name: 'Sunlit Bronze', hex: '#c27e44' },
+          { id: 'hl-copper', name: 'Molten Copper', hex: '#bf6c3d' },
+          { id: 'hl-cocoa', name: 'Deep Honey Glow', hex: '#a86939' },
+          { id: 'hl-lilac', name: 'Lilac Opal', hex: '#dec7f7' },
+          { id: 'hl-ice', name: 'Ice Blue Opal', hex: '#c7ecfa' }
+        ]
+      },
+      brows: {
+        label: 'Eyebrows',
+        short: 'Brows',
+        defaultIntensity: 60,
+        defaultFinish: 'Matte',
+        styleLabel: null,
+        styles: [],
+        shades: [
+          { id: 'br-bleached', name: 'Bleached Frost', hex: '#e8d8c3' },
+          { id: 'br-blonde', name: 'Soft Blonde', hex: '#a88c6c' },
+          { id: 'br-taupe', name: 'Cool Taupe', hex: '#7a6656' },
+          { id: 'br-soft-brown', name: 'Soft Brown', hex: '#634836' },
+          { id: 'br-auburn', name: 'Warm Auburn', hex: '#783b24' },
+          { id: 'br-med-brown', name: 'Medium Brown', hex: '#4d3325' },
+          { id: 'br-dark-brown', name: 'Dark Espresso', hex: '#301f17' },
+          { id: 'br-granite', name: 'Soft Black', hex: '#1c1918' },
+          { id: 'br-jet', name: 'Jet Black', hex: '#0d0c0c' },
+          { id: 'br-rose', name: 'Editorial Rose', hex: '#cf5785' },
+          { id: 'br-cobalt', name: 'Editorial Cobalt', hex: '#1e4bd6' },
+          { id: 'br-amethyst', name: 'Editorial Amethyst', hex: '#7832c4' }
+        ]
+      },
+      eyeshadowCrease: {
+        label: 'Eyeshadow · Crease',
+        short: 'Crease',
+        defaultIntensity: 62,
+        defaultFinish: 'Matte',
+        styleLabel: 'Shape',
+        styles: ['Soft Blend', 'Outer V', 'Smoky'],
+        shades: RAINBOW_EYESHADOW_SHADES
+      },
+      eyeshadowLid: {
+        label: 'Eyeshadow · Lid',
+        short: 'Lid',
+        defaultIntensity: 68,
+        defaultFinish: 'Shimmer',
+        styleLabel: 'Shape',
+        styles: ['Full Lid', 'Cut Crease', 'Halo'],
+        shades: RAINBOW_EYESHADOW_SHADES
+      },
+      eyeshadowInner: {
+        label: 'Eyeshadow · Inner Corner',
+        short: 'Inner Eye',
+        defaultIntensity: 78,
+        defaultFinish: 'Shimmer',
+        styleLabel: 'Shape',
+        styles: ['Soft Pop', 'Spotlight', 'V-Wing'],
+        shades: RAINBOW_EYESHADOW_SHADES
+      },
+      eyeliner: {
+        label: 'Eyeliner',
+        short: 'Liner',
+        defaultIntensity: 88,
+        defaultFinish: 'Matte',
+        styleLabel: 'Wing Style',
+        styles: ['Classic', 'Winged', 'Tightline'],
+        shades: [
+          { id: 'el-black', name: 'Intense Black', hex: '#0d0d10' },
+          { id: 'el-espresso', name: 'Dark Espresso', hex: '#362119' },
+          { id: 'el-charcoal', name: 'Smoky Charcoal', hex: '#32353d' },
+          { id: 'el-white', name: 'Graphic White', hex: '#f5f5f7' },
+          { id: 'el-navy', name: 'Midnight Navy', hex: '#152559' },
+          { id: 'el-cobalt', name: 'Electric Sapphire', hex: '#1c4ee0' },
+          { id: 'el-cyan', name: 'Neon Aqua', hex: '#10c8e8' },
+          { id: 'el-emerald', name: 'Emerald Graphic', hex: '#0d8a50' },
+          { id: 'el-lime', name: 'Acid Lime', hex: '#88e024' },
+          { id: 'el-yellow', name: 'Solar Yellow', hex: '#f2cc16' },
+          { id: 'el-red', name: 'Crimson Line', hex: '#c91c2e' },
+          { id: 'el-pink', name: 'Hot Pink', hex: '#eb2f8a' },
+          { id: 'el-lilac', name: 'Pastel Lilac', hex: '#b68cf0' },
+          { id: 'el-purple', name: 'Royal Violet', hex: '#6d24b8' },
+          { id: 'el-gold', name: 'Metallic Gold', hex: '#d6a438' },
+          { id: 'el-silver', name: 'Chrome Silver', hex: '#c7ccd4' }
+        ]
+      },
+      waterline: {
+        label: 'Waterline Liner',
+        short: 'Waterline',
+        defaultIntensity: 78,
+        defaultFinish: 'Matte',
+        styleLabel: 'Rim Style',
+        styles: ['Lower Only', 'Tight + Lower', 'Smudged'],
+        shades: [
+          { id: 'wl-kohl', name: 'Kohl Black', hex: '#101014' },
+          { id: 'wl-brown', name: 'Warm Espresso', hex: '#472a1d' },
+          { id: 'wl-nude', name: 'Nude Brightener', hex: '#e8c4ad' },
+          { id: 'wl-white', name: 'Snow White', hex: '#f5f5f7' },
+          { id: 'wl-cyan', name: 'Electric Turquoise', hex: '#12bfd9' },
+          { id: 'wl-cobalt', name: 'Chaos Cobalt', hex: '#1d4ae0' },
+          { id: 'wl-emerald', name: 'Emerald Pop', hex: '#178f54' },
+          { id: 'wl-olive', name: 'Moss Olive', hex: '#5b6b28' },
+          { id: 'wl-purple', name: 'Psychedelic Violet', hex: '#7f2ec9' },
+          { id: 'wl-pink', name: 'Neon Magenta', hex: '#e02f82' },
+          { id: 'wl-burgundy', name: 'Deep Burgundy', hex: '#6e192f' },
+          { id: 'wl-gold', name: 'Solar Gold', hex: '#d9a838' }
+        ]
+      },
+      mascara: {
+        label: 'Mascara',
+        short: 'Mascara',
+        defaultIntensity: 88,
+        defaultFinish: 'Matte',
+        styleLabel: 'Lash Style',
+        styles: ['Natural', 'Wispy', 'Voluminous', 'Cat Eye'],
+        shades: [
+          { id: 'ms-black', name: 'Jet Black', hex: '#0c0c0e' },
+          { id: 'ms-soft-black', name: 'Soft Black', hex: '#1f1e22' },
+          { id: 'ms-brown', name: 'Espresso Brown', hex: '#452b1e' },
+          { id: 'ms-auburn', name: 'Warm Auburn', hex: '#6e341e' },
+          { id: 'ms-burgundy', name: 'Burgundy Wine', hex: '#6b192d' },
+          { id: 'ms-navy', name: 'Midnight Navy', hex: '#16285e' },
+          { id: 'ms-cobalt', name: 'Royal Cobalt', hex: '#1a4ee0' },
+          { id: 'ms-aqua', name: 'Electric Aqua', hex: '#1ac8e0' },
+          { id: 'ms-emerald', name: 'Emerald Lash', hex: '#147a4a' },
+          { id: 'ms-lime', name: 'Neon Lime', hex: '#7ce028' },
+          { id: 'ms-violet', name: 'Royal Violet', hex: '#7024c4' },
+          { id: 'ms-plum', name: 'Wild Plum', hex: '#6b2254' },
+          { id: 'ms-magenta', name: 'Hot Magenta', hex: '#e0267f' },
+          { id: 'ms-pink', name: 'Pastel Pink', hex: '#f29bc0' },
+          { id: 'ms-white', name: 'Frost White', hex: '#f5f5f7' },
+          { id: 'ms-silver', name: 'Silver Frost', hex: '#c8ced6' }
+        ]
+      },
+      lipstick: {
+        label: 'Lipstick',
+        short: 'Lips',
+        defaultIntensity: 72,
+        defaultFinish: 'Gloss',
+        styleLabel: 'Edge',
+        styles: ['Defined', 'Soft Blur', 'Ombré'],
+        shades: [
+          { id: 'lp-bare', name: 'Honey Nude', hex: '#c9937c' },
+          { id: 'lp-caramel', name: 'Caramel Suede', hex: '#a66b52' },
+          { id: 'lp-cocoa', name: 'Spiced Cocoa', hex: '#754230' },
+          { id: 'lp-espresso', name: 'Velvet Espresso', hex: '#4d261c' },
+          { id: 'lp-rosewood', name: 'Rosewood Satin', hex: '#b56368' },
+          { id: 'lp-mauve', name: 'Plum Mauve', hex: '#9c5268' },
+          { id: 'lp-petal', name: 'Soft Petal', hex: '#db8696' },
+          { id: 'lp-fuchsia', name: 'Electric Fuchsia', hex: '#d92678' },
+          { id: 'lp-coral', name: 'Sunset Coral', hex: '#e05848' },
+          { id: 'lp-terracotta', name: 'Burnt Terracotta', hex: '#b54a36' },
+          { id: 'lp-crimson', name: 'Hollywood Red', hex: '#b81a28' },
+          { id: 'lp-ruby', name: 'Blue-Toned Ruby', hex: '#9e1429' },
+          { id: 'lp-brick', name: 'Spiced Brick', hex: '#8f2c28' },
+          { id: 'lp-berry', name: 'Black Honey Berry', hex: '#6e1c30' },
+          { id: 'lp-wine', name: 'Merlot Wine', hex: '#541225' },
+          { id: 'lp-plum', name: 'Vamp Plum', hex: '#3d102b' }
+        ]
+      },
+      gemstones: {
+        label: 'Gemstones',
+        short: 'Gems',
+        defaultIntensity: 92,
+        defaultFinish: 'Gloss',
+        styleLabel: 'Placement',
+        styles: ['Inner Corner', 'Under Eye', 'Wing Trail', 'Brow Arch', 'Euphoria'],
+        shades: [
+          { id: 'gm-crystal', name: 'AB Crystal', hex: '#f7f8fc' },
+          { id: 'gm-pearl', name: 'Ivory Pearl', hex: '#f5efe6' },
+          { id: 'gm-champagne', name: 'Champagne Gold', hex: '#e8cb92' },
+          { id: 'gm-rose', name: 'Rose Quartz', hex: '#f5b5c8' },
+          { id: 'gm-ruby', name: 'Crimson Ruby', hex: '#e0243d' },
+          { id: 'gm-sapphire', name: 'Royal Sapphire', hex: '#2860f2' },
+          { id: 'gm-ice', name: 'Glacier Aqua', hex: '#7ae8fa' },
+          { id: 'gm-emerald', name: 'Emerald Spark', hex: '#1ec470' },
+          { id: 'gm-amethyst', name: 'Violet Amethyst', hex: '#a855f7' },
+          { id: 'gm-onyx', name: 'Jet Onyx', hex: '#26262e' }
+        ]
+      }
+    };
+
+    const CATEGORY_ORDER = [
+      'hair', 'foundation', 'contour', 'blush', 'highlighter', 'brows',
+      'eyeshadowCrease', 'eyeshadowLid', 'eyeshadowInner',
+      'eyeliner', 'waterline', 'mascara', 'lipstick', 'gemstones'
+    ];
+
+    const QUICK_LOOKS = [
+      {
+        name: 'Champagne Editorial',
+        desc: 'Warm bronze sculpt, champagne dew & brick satin lip',
+        config: {
+          contour: { shadeId: 'ct-mocha', intensity: 46, finish: 'Matte', style: 'Soft Sculpt' },
+          blush: { shadeId: 'bl-terracotta', intensity: 44, finish: 'Matte', style: 'Sculpted' },
+          highlighter: { shadeId: 'hl-champagne', intensity: 58, finish: 'Gloss', style: 'Cheek + Nose' },
+          eyeshadowCrease: { shadeId: 'es-bronze', intensity: 58, finish: 'Matte', style: 'Soft Blend' },
+          eyeshadowLid: { shadeId: 'es-champagne', intensity: 66, finish: 'Shimmer', style: 'Full Lid' },
+          eyeshadowInner: { shadeId: 'es-gold', intensity: 72, finish: 'Shimmer', style: 'Soft Pop' },
+          eyeliner: { shadeId: 'el-espresso', intensity: 82, finish: 'Matte', style: 'Winged' },
+          mascara: { shadeId: 'ms-black', intensity: 88, finish: 'Matte', style: 'Cat Eye' },
+          lipstick: { shadeId: 'lp-terracotta', intensity: 74, finish: 'Gloss', style: 'Defined' }
+        }
+      },
+      {
+        name: 'Cobalt Euphoria',
+        desc: 'Electric blue cut crease, icy inner corner & wing gems',
+        config: {
+          blush: { shadeId: 'bl-rose', intensity: 40, finish: 'Matte', style: 'Sculpted' },
+          highlighter: { shadeId: 'hl-ice', intensity: 52, finish: 'Gloss', style: 'Cheekbones' },
+          eyeshadowCrease: { shadeId: 'es-sapphire', intensity: 68, finish: 'Matte', style: 'Outer V' },
+          eyeshadowLid: { shadeId: 'es-cyan', intensity: 76, finish: 'Shimmer', style: 'Cut Crease' },
+          eyeshadowInner: { shadeId: 'es-ice-blue', intensity: 85, finish: 'Shimmer', style: 'Spotlight' },
+          eyeliner: { shadeId: 'el-black', intensity: 92, finish: 'Matte', style: 'Winged' },
+          waterline: { shadeId: 'wl-cyan', intensity: 80, finish: 'Matte', style: 'Lower Only' },
+          mascara: { shadeId: 'ms-cobalt', intensity: 90, finish: 'Matte', style: 'Voluminous' },
+          lipstick: { shadeId: 'lp-bare', intensity: 60, finish: 'Gloss', style: 'Soft Blur' },
+          gemstones: { shadeId: 'gm-crystal', intensity: 95, finish: 'Gloss', style: 'Wing Trail' }
+        }
+      },
+      {
+        name: 'Velvet Noir Glam',
+        desc: 'Smoky espresso eye, deep berry flush & merlot lip',
+        config: {
+          contour: { shadeId: 'ct-espresso', intensity: 52, finish: 'Matte', style: 'Chiseled' },
+          blush: { shadeId: 'bl-berry', intensity: 46, finish: 'Matte', style: 'Sculpted' },
+          highlighter: { shadeId: 'hl-gold', intensity: 50, finish: 'Gloss', style: 'Cheekbones' },
+          eyeshadowCrease: { shadeId: 'es-espresso', intensity: 72, finish: 'Matte', style: 'Smoky' },
+          eyeshadowLid: { shadeId: 'es-slate', intensity: 70, finish: 'Shimmer', style: 'Halo' },
+          eyeliner: { shadeId: 'el-black', intensity: 92, finish: 'Matte', style: 'Winged' },
+          waterline: { shadeId: 'wl-kohl', intensity: 85, finish: 'Matte', style: 'Smudged' },
+          mascara: { shadeId: 'ms-black', intensity: 92, finish: 'Matte', style: 'Voluminous' },
+          lipstick: { shadeId: 'lp-wine', intensity: 82, finish: 'Matte', style: 'Defined' }
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    function createEmptyMakeupState() {
+      const s = {};
+      for (const cat of CATEGORY_ORDER) {
+        const meta = MAKEUP_CATALOG[cat];
+        s[cat] = {
+          shadeId: null,
+          intensity: meta.defaultIntensity,
+          finish: meta.defaultFinish,
+          style: meta.styles[0] || null
+        };
+      }
+      return s;
+    }
+
+    const state = {
+      sourceType: 'preset', // 'preset' | 'photo' | 'webcam'
+      selectedModelId: 'elena',
+      activeCategory: 'lipstick',
+      makeup: createEmptyMakeupState(),
+      uploadedImage: null,
+      webcamStream: null,
+      webcamFrozen: false,
+      frozenFrameCanvas: null,
+      landmarks: null,
+      smoothedLandmarks: null,
+      showMesh: false,
+      splitCompare: false,
+      splitRatio: 0.5,
+      holdingBefore: false,
+      lightingMode: 'daylight',
+      align: { scale: 1, x: 0, y: 0 },
+      mpReady: false,
+      mpLoading: false,
+      mpMode: null,
+      faceLandmarker: null,
+      videoRafId: null,
+      lastVideoTime: -1,
+      cart: []
+    };
+
+    // =========================================================================
+    // 4. DOM REFERENCES & CANVAS CONTEXTS
+    // =========================================================================
+    const els = {
+      modelGrid: document.getElementById('model-grid'),
+      photoInput: document.getElementById('photo-upload-input'),
+      btnWebcam: document.getElementById('btn-webcam'),
+      webcamBtnText: document.getElementById('webcam-btn-text'),
+      btnFreeze: document.getElementById('btn-freeze-webcam'),
+      webcamVideo: document.getElementById('webcam-video'),
+      mpStatusBox: document.getElementById('mp-status-box'),
+      mpStatusDot: document.getElementById('mp-status-dot'),
+      mpStatusText: document.getElementById('mp-status-text'),
+      alignPanel: document.getElementById('align-panel'),
+      alignScale: document.getElementById('align-scale'),
+      alignX: document.getElementById('align-x'),
+      alignY: document.getElementById('align-y'),
+      alignScaleVal: document.getElementById('align-scale-val'),
+      alignXVal: document.getElementById('align-x-val'),
+      alignYVal: document.getElementById('align-y-val'),
+      btnAlignReset: document.getElementById('btn-align-reset'),
+      lightingSwitcher: document.getElementById('lighting-switcher'),
+      stageWrapper: document.getElementById('stage-wrapper'),
+      faceZoneHint: document.getElementById('face-zone-hint'),
+      stageModePill: document.getElementById('stage-mode-pill'),
+      makeupGroup: document.getElementById('makeup-layers-group'),
+      btnToggleMesh: document.getElementById('btn-toggle-mesh'),
+      btnSplitCompare: document.getElementById('btn-split-compare'),
+      btnHoldBefore: document.getElementById('btn-hold-before'),
+      splitHandle: document.getElementById('split-handle'),
+      splitBadgeBefore: document.getElementById('split-badge-before'),
+      splitBadgeAfter: document.getElementById('split-badge-after'),
+      categoryTabs: document.getElementById('category-tabs'),
+      catTitle: document.getElementById('cat-title'),
+      catSelectedName: document.getElementById('cat-selected-name'),
+      btnClearCategory: document.getElementById('btn-clear-category'),
+      swatchGrid: document.getElementById('swatch-grid'),
+      intensityLabel: document.getElementById('intensity-label'),
+      intensityValue: document.getElementById('intensity-value'),
+      intensitySlider: document.getElementById('intensity-slider'),
+      finishOptions: document.getElementById('finish-options'),
+      styleWrapper: document.getElementById('style-wrapper'),
+      styleLabel: document.getElementById('style-label'),
+      styleOptions: document.getElementById('style-options'),
+      shopMatchCard: document.getElementById('shop-match-card'),
+      shopMatchThumb: document.getElementById('shop-match-thumb'),
+      shopMatchBrand: document.getElementById('shop-match-brand'),
+      shopMatchName: document.getElementById('shop-match-name'),
+      shopMatchPrice: document.getElementById('shop-match-price'),
+      shopMatchShade: document.getElementById('shop-match-shade'),
+      shopMatchDesc: document.getElementById('shop-match-desc'),
+      btnAddMatchCart: document.getElementById('btn-add-match-cart'),
+      shopMatchLink: document.getElementById('shop-match-link'),
+      activeLayersCount: document.getElementById('active-layers-count'),
+      activeLayersList: document.getElementById('active-layers-list'),
+      btnAddLookCart: document.getElementById('btn-add-look-cart'),
+      quickLooks: document.getElementById('quick-looks'),
+      btnRandomLook: document.getElementById('btn-random-look'),
+      btnResetAll: document.getElementById('btn-reset-all'),
+      btnExport: document.getElementById('btn-export'),
+      exportPopover: document.getElementById('export-popover'),
+      btnExportPng: document.getElementById('btn-export-png'),
+      btnExportLookCard: document.getElementById('btn-export-lookcard'),
+      btnOpenCart: document.getElementById('btn-open-cart'),
+      cartBadgeCount: document.getElementById('cart-badge-count'),
+      cartBackdrop: document.getElementById('cart-backdrop'),
+      cartDrawer: document.getElementById('cart-drawer'),
+      btnCloseCart: document.getElementById('btn-close-cart'),
+      cartItemsList: document.getElementById('cart-items-list'),
+      cartSubtotal: document.getElementById('cart-subtotal'),
+      btnCopyCart: document.getElementById('btn-copy-cart'),
+      btnClearCart: document.getElementById('btn-clear-cart'),
+      btnStudioSettings: document.getElementById('btn-studio-settings'),
+      settingsPopover: document.getElementById('settings-popover'),
+      btnCloseSettings: document.getElementById('btn-close-settings'),
+      toast: document.getElementById('studio-toast')
+    };
+
+    const canvases = {
+      base: document.getElementById('layer-base'),
+      hair: document.getElementById('layer-hair'),
+      foundation: document.getElementById('layer-foundation'),
+      contour: document.getElementById('layer-contour'),
+      blush: document.getElementById('layer-blush'),
+      highlighter: document.getElementById('layer-highlighter'),
+      brows: document.getElementById('layer-brows'),
+      eyeshadowCrease: document.getElementById('layer-eyeshadow-crease'),
+      eyeshadowLid: document.getElementById('layer-eyeshadow-lid'),
+      eyeshadowInner: document.getElementById('layer-eyeshadow-inner'),
+      eyeliner: document.getElementById('layer-eyeliner'),
+      waterline: document.getElementById('layer-waterline'),
+      mascara: document.getElementById('layer-mascara'),
+      lipstick: document.getElementById('layer-lipstick'),
+      specular: document.getElementById('layer-specular'),
+      gemstones: document.getElementById('layer-gemstones'),
+      mesh: document.getElementById('layer-mesh')
+    };
+
+    const ctx = {};
+    for (const k in canvases) {
+      ctx[k] = canvases[k].getContext('2d');
+    }
+
+    // =========================================================================
+    // 5. COLOR, GEOMETRY & TOAST HELPERS
+    // =========================================================================
+    function getActiveModel() {
+      return PRESET_MODELS.find(m => m.id === state.selectedModelId) || PRESET_MODELS[0];
+    }
+
+    function getShade(cat, shadeId) {
+      if (!shadeId || !MAKEUP_CATALOG[cat]) return null;
+      return MAKEUP_CATALOG[cat].shades.find(s => s.id === shadeId) || null;
+    }
+
+    function hexToRgb(hex) {
+      const clean = (hex || '#000000').replace('#', '');
+      const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function hexToRgba(hex, alpha = 1) {
+      const { r, g, b } = hexToRgb(hex);
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function mixHex(hexA, hexB, t = 0.5) {
+      const a = hexToRgb(hexA), b = hexToRgb(hexB);
+      const r = Math.round(a.r + (b.r - a.r) * t);
+      const g = Math.round(a.g + (b.g - a.g) * t);
+      const bl = Math.round(a.b + (b.b - a.b) * t);
+      return '#' + [r, g, bl].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    function getLuminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+
+    function getSkinLuminance() {
+      if (state.sourceType === 'preset') return getLuminance(getActiveModel().skinBase);
+      return 0.55;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2600);
+    }
+
+    function clearLayer(c) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.filter = 'none';
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = 'source-over';
+      c.clearRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+    }
+
+    function applyManualAlign(c) {
+      if (state.sourceType !== 'preset' && !state.landmarks) {
+        c.translate(VIRTUAL_W / 2 + state.align.x, VIRTUAL_H / 2 + state.align.y);
+        c.scale(state.align.scale, state.align.scale);
+        c.translate(-VIRTUAL_W / 2, -VIRTUAL_H / 2);
+      }
+    }
+
+    function drawAirbrushDab(c, x, y, rx, ry, rot, hex, maxAlpha) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.scale(1, ry / rx);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, hexToRgba(hex, maxAlpha));
+      g.addColorStop(0.35, hexToRgba(hex, maxAlpha * 0.72));
+      g.addColorStop(0.7, hexToRgba(hex, maxAlpha * 0.28));
+      g.addColorStop(1, hexToRgba(hex, 0));
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, rx, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // =========================================================================
+    // 6. MEDIAPIPE 478-POINT FACE LANDMARKER
+    // =========================================================================
+    const MP_INDICES = {
+      faceOval: [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],
+      lipsOuter: [61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146],
+      lipsInner: [78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95],
+      leftEyeUpper: [33,246,161,160,159,158,157,173,133],
+      leftEyeLower: [33,7,163,144,145,153,154,155,133],
+      rightEyeUpper: [362,398,384,385,386,387,388,466,263],
+      rightEyeLower: [362,382,381,380,374,373,390,249,263],
+      leftBrow: [70,63,105,66,107,55,65,52,53,46],
+      rightBrow: [300,293,334,296,336,285,295,282,283,276]
+    };
+
+    async function ensureFaceLandmarker(runningMode) {
+      if (state.faceLandmarker && state.mpMode === runningMode) return state.faceLandmarker;
+      if (state.faceLandmarker && state.mpMode !== runningMode) {
+        await state.faceLandmarker.setOptions({ runningMode });
+        state.mpMode = runningMode;
+        return state.faceLandmarker;
+      }
+      if (state.mpLoading) return null;
+      state.mpLoading = true;
+      els.mpStatusBox.classList.remove('hidden');
+      els.mpStatusDot.className = 'w-2 h-2 rounded-full bg-champagne-400 animate-pulse shrink-0';
+      els.mpStatusText.textContent = 'Loading FaceLandmarker...';
+      try {
+        const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+        const fileset = await vision.FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+        state.faceLandmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+            delegate: 'GPU'
+          },
+          runningMode,
+          numFaces: 1,
+          minFaceDetectionConfidence: 0.6,
+          minFacePresenceConfidence: 0.6,
+          minTrackingConfidence: 0.65
+        });
+        state.mpReady = true;
+        state.mpMode = runningMode;
+        els.mpStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        els.mpStatusText.textContent = 'Face Tracking Active';
+        return state.faceLandmarker;
+      } catch (err) {
+        els.mpStatusDot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+        els.mpStatusText.textContent = 'Tracking unavailable · Manual align';
+        els.alignPanel.classList.remove('hidden');
+        return null;
+      } finally {
+        state.mpLoading = false;
+      }
+    }
+
+    function mapNormalizedLandmarks(raw, srcW, srcH, mirrored) {
+      const scale = Math.max(VIRTUAL_W / srcW, VIRTUAL_H / srcH);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const ox = (VIRTUAL_W - drawW) / 2;
+      const oy = (VIRTUAL_H - drawH) / 2;
+      return raw.map(pt => {
+        const nx = mirrored ? (1 - pt.x) : pt.x;
+        return { x: ox + nx * drawW, y: oy + pt.y * drawH, z: pt.z };
+      });
+    }
+
+    function smoothLandmarks(next) {
+      if (!state.smoothedLandmarks || state.smoothedLandmarks.length !== next.length) {
+        state.smoothedLandmarks = next.map(p => ({ ...p }));
+        return state.smoothedLandmarks;
+      }
+      const prev = state.smoothedLandmarks;
+      const noseDelta = Math.hypot(next[1].x - prev[1].x, next[1].y - prev[1].y);
+      const alpha = Math.min(0.82, Math.max(0.28, noseDelta / 12));
+      for (let i = 0; i < next.length; i++) {
+        prev[i].x += (next[i].x - prev[i].x) * alpha;
+        prev[i].y += (next[i].y - prev[i].y) * alpha;
+        prev[i].z += (next[i].z - prev[i].z) * alpha;
+      }
+      return prev;
+    }
+
+    function tracePoints(c, pts, close = true) {
+      if (!pts.length) return;
+      c.beginPath();
+      c.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+      if (close) c.closePath();
+    }
+
+    function getPts(lm, indices) {
+      return indices.map(i => lm[i]);
+    }
+
+    function getLiveFaceMetrics(lm) {
+      const leftEyeC = { x: (lm[33].x + lm[133].x) / 2, y: (lm[159].y + lm[145].y) / 2 };
+      const rightEyeC = { x: (lm[362].x + lm[263].x) / 2, y: (lm[386].y + lm[374].y) / 2 };
+      const faceW = Math.hypot(lm[454].x - lm[234].x, lm[454].y - lm[234].y);
+      const roll = Math.atan2(rightEyeC.y - leftEyeC.y, rightEyeC.x - leftEyeC.x);
+      return { leftEyeC, rightEyeC, faceW, roll, noseX: lm[1].x };
+    }
+
+    // =========================================================================
+    // 7. SLEEK STUDIO PORTRAIT & HAIR RENDERING
+    // =========================================================================
+    function tracePresetFaceOval(c) {
+      c.beginPath();
+      c.moveTo(300, 166);
+      c.bezierCurveTo(400, 166, 432, 254, 428, 355);
+      c.bezierCurveTo(424, 464, 366, 560, 300, 564);
+      c.bezierCurveTo(234, 560, 176, 464, 172, 355);
+      c.bezierCurveTo(168, 254, 200, 166, 300, 166);
+      c.closePath();
+    }
+
+    function tracePresetEyeAperture(c, side) {
+      const s = side;
+      const inX = 300 + s * 36;
+      const outX = 300 + s * 104;
+      const midX = 300 + s * 70;
+      c.beginPath();
+      c.moveTo(inX, 344);
+      c.quadraticCurveTo(midX, 327, outX, 340);
+      c.quadraticCurveTo(midX, 354, inX, 344);
+      c.closePath();
+    }
+
+    function tracePresetBrow(c, side) {
+      const s = side;
+      c.beginPath();
+      c.moveTo(300 + s * 30, 306);
+      c.quadraticCurveTo(300 + s * 72, 291, 300 + s * 114, 304);
+      c.quadraticCurveTo(300 + s * 74, 300, 300 + s * 30, 312);
+      c.closePath();
+    }
+
+    function tracePresetLips(c) {
+      c.beginPath();
+      c.moveTo(250, 486);
+      c.bezierCurveTo(268, 468, 288, 468, 300, 475);
+      c.bezierCurveTo(312, 468, 332, 468, 350, 486);
+      c.bezierCurveTo(334, 514, 266, 514, 250, 486);
+      c.closePath();
+    }
+
+    function mapHairStyleName(styleName, fallback) {
+      const map = {
+        'Natural Afro': 'afro',
+        'Voluminous Curls': 'curls',
+        'Box Braids': 'braids',
+        'High Puff': 'puff',
+        'Soft Waves': 'waves',
+        'Sleek Straight': 'straight'
+      };
+      return map[styleName] || fallback || 'waves';
+    }
+
+    function drawHairBack(c, hairStyle, mainColor, hiColor) {
+      c.save();
+      const darkEnd = mixHex(mainColor, '#050404', 0.65);
+
+      if (hairStyle === 'afro') {
+        const g = c.createRadialGradient(300, 270, 60, 300, 300, 235);
+        g.addColorStop(0, hiColor);
+        g.addColorStop(0.55, mainColor);
+        g.addColorStop(1, darkEnd);
+        c.fillStyle = g;
+        c.beginPath();
+        const lobes = 26;
+        for (let i = 0; i < lobes; i++) {
+          const a = (i / lobes) * Math.PI * 2;
+          const rx = 194 + (i % 2 === 0 ? 18 : 6);
+          const ry = 186 + (i % 3 === 0 ? 14 : 4);
+          const cx = 300 + Math.cos(a) * rx;
+          const cy = 288 + Math.sin(a) * ry;
+          c.moveTo(cx + 34, cy);
+          c.arc(cx, cy, 34, 0, Math.PI * 2);
+        }
+        c.fill();
+        c.beginPath();
+        c.ellipse(300, 290, 195, 185, 0, 0, Math.PI * 2);
+        c.fill();
+      } else if (hairStyle === 'puff') {
+        const g = c.createRadialGradient(300, 130, 30, 300, 145, 155);
+        g.addColorStop(0, hiColor);
+        g.addColorStop(0.6, mainColor);
+        g.addColorStop(1, darkEnd);
+        c.fillStyle = g;
+        c.beginPath();
+        for (let i = 0; i < 20; i++) {
+          const a = (i / 20) * Math.PI * 2;
+          const cx = 300 + Math.cos(a) * 116;
+          const cy = 128 + Math.sin(a) * 84;
+          c.moveTo(cx + 28, cy);
+          c.arc(cx, cy, 28, 0, Math.PI * 2);
+        }
+        c.fill();
+        c.beginPath();
+        c.ellipse(300, 130, 118, 86, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = mainColor;
+        c.beginPath();
+        c.ellipse(300, 290, 136, 150, 0, 0, Math.PI * 2);
+        c.fill();
+      } else if (hairStyle === 'curls') {
+        const g = c.createLinearGradient(300, 90, 300, 670);
+        g.addColorStop(0, hiColor);
+        g.addColorStop(0.45, mainColor);
+        g.addColorStop(1, darkEnd);
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(135, 310);
+        c.bezierCurveTo(120, 140, 200, 82, 300, 82);
+        c.bezierCurveTo(400, 82, 480, 140, 465, 310);
+        c.bezierCurveTo(485, 450, 475, 595, 445, 655);
+        c.lineTo(155, 655);
+        c.bezierCurveTo(125, 595, 115, 450, 135, 310);
+        c.closePath();
+        c.fill();
+        for (let i = 0; i < 11; i++) {
+          const y = 175 + i * 44;
+          const spread = 152 + Math.sin(i * 0.5) * 16;
+          c.beginPath();
+          c.arc(300 - spread, y, 28, 0, Math.PI * 2);
+          c.arc(300 + spread, y, 28, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (hairStyle === 'braids') {
+        const g = c.createLinearGradient(300, 100, 300, 700);
+        g.addColorStop(0, hiColor);
+        g.addColorStop(0.5, mainColor);
+        g.addColorStop(1, darkEnd);
+        c.fillStyle = g;
+        c.beginPath();
+        c.ellipse(300, 260, 148, 154, 0, 0, Math.PI * 2);
+        c.fill();
+        const xs = [132, 148, 164, 180, 196, 404, 420, 436, 452, 468];
+        xs.forEach((bx, idx) => {
+          const topY = 230 + (idx % 2) * 14;
+          const botY = 675 - (idx % 3) * 18;
+          c.strokeStyle = mainColor;
+          c.lineWidth = 13;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(bx, topY);
+          c.lineTo(bx + (bx < 300 ? -8 : 8), botY);
+          c.stroke();
+          c.strokeStyle = hexToRgba(hiColor, 0.55);
+          c.lineWidth = 2;
+          for (let y = topY + 12; y < botY - 8; y += 16) {
+            c.beginPath();
+            c.moveTo(bx - 5, y);
+            c.lineTo(bx + 5, y + 6);
+            c.stroke();
+          }
+        });
+      } else if (hairStyle === 'waves') {
+        const g = c.createLinearGradient(300, 86, 300, 665);
+        g.addColorStop(0, hiColor);
+        g.addColorStop(0.45, mainColor);
+        g.addColorStop(1, darkEnd);
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(132, 290);
+        c.bezierCurveTo(136, 130, 205, 86, 300, 86);
+        c.bezierCurveTo(395, 86, 464, 130, 468, 290);
+        c.bezierCurveTo(482, 430, 462, 540, 480, 662);
+        c.lineTo(120, 662);
+        c.bezierCurveTo(138, 540, 118, 430, 132, 290);
+        c.closePath();
+        c.fill();
+      } else {
+        const g = c.createLinearGradient(300, 86, 300, 665);
+        g.addColorStop(0, hiColor);
+        g.addColorStop(0.45, mainColor);
+        g.addColorStop(1, darkEnd);
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(132, 290);
+        c.bezierCurveTo(136, 128, 205, 86, 300, 86);
+        c.bezierCurveTo(395, 86, 464, 128, 468, 290);
+        c.lineTo(484, 662);
+        c.lineTo(116, 662);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function drawHairFront(c, hairStyle, mainColor, hiColor, finish) {
+      c.save();
+      if (hairStyle === 'afro' || hairStyle === 'puff') {
+        const g = c.createLinearGradient(300, 130, 300, 290);
+        g.addColorStop(0, mixHex(hiColor, mainColor, 0.5));
+        g.addColorStop(1, mainColor);
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(166, 290);
+        c.bezierCurveTo(168, 174, 224, 146, 300, 146);
+        c.bezierCurveTo(376, 146, 432, 174, 434, 290);
+        c.bezierCurveTo(420, 206, 366, 174, 300, 174);
+        c.bezierCurveTo(234, 174, 180, 206, 166, 290);
+        c.closePath();
+        c.fill();
+      } else {
+        const g = c.createLinearGradient(300, 96, 300, 290);
+        g.addColorStop(0, hiColor);
+        g.addColorStop(0.55, mainColor);
+        g.addColorStop(1, mixHex(mainColor, '#0b0909', 0.25));
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(162, 316);
+        c.bezierCurveTo(156, 178, 218, 108, 300, 108);
+        c.bezierCurveTo(382, 108, 444, 178, 438, 316);
+        c.bezierCurveTo(426, 212, 378, 174, 300, 170);
+        c.bezierCurveTo(222, 174, 174, 212, 162, 316);
+        c.closePath();
+        c.fill();
+      }
+
+      if (finish === 'Gloss' || finish === 'Shimmer') {
+        c.strokeStyle = finish === 'Gloss' ? 'rgba(255,255,255,0.18)' : 'rgba(255,244,220,0.22)';
+        c.lineWidth = 6;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.arc(300, 240, 126, Math.PI * 1.18, Math.PI * 1.42);
+        c.stroke();
+        c.beginPath();
+        c.arc(300, 240, 126, Math.PI * 1.58, Math.PI * 1.82);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawIllustratedModel(c, model, hairOverride) {
+      const hStyle = hairOverride?.style || model.hairStyle;
+      const hMain = hairOverride?.color || model.hairColor;
+      const hHi = hairOverride?.highlight || model.hairHighlight;
+
+      // 1. Studio Backdrop
+      const bg = c.createRadialGradient(300, 280, 40, 300, 400, 520);
+      bg.addColorStop(0, model.bgTop);
+      bg.addColorStop(1, model.bgBottom);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+
+      // 2. Hair Back
+      drawHairBack(c, hStyle, hMain, hHi);
+
+      // 3. Neck, Shoulders & Strapless Top
+      const neckG = c.createLinearGradient(300, 520, 300, 740);
+      neckG.addColorStop(0, model.skinShadow);
+      neckG.addColorStop(0.32, model.skinBase);
+      neckG.addColorStop(1, model.skinBase);
+      c.fillStyle = neckG;
+      c.beginPath();
+      c.moveTo(246, 530);
+      c.quadraticCurveTo(234, 610, 134, 658);
+      c.lineTo(106, 800);
+      c.lineTo(494, 800);
+      c.lineTo(466, 658);
+      c.quadraticCurveTo(366, 610, 354, 530);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = hexToRgba(model.skinShadow, 0.55);
+      c.beginPath();
+      c.ellipse(300, 560, 52, 24, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#111216';
+      c.beginPath();
+      c.moveTo(116, 800);
+      c.lineTo(150, 704);
+      c.quadraticCurveTo(300, 748, 450, 704);
+      c.lineTo(484, 800);
+      c.closePath();
+      c.fill();
+
+      // 4. Ears & Face Oval
+      for (const s of [-1, 1]) {
+        c.fillStyle = model.skinBase;
+        c.beginPath();
+        c.ellipse(300 + s * 134, 376, 17, 34, s * -0.14, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = hexToRgba(model.skinShadow, 0.45);
+        c.beginPath();
+        c.ellipse(300 + s * 133, 378, 9, 20, s * -0.14, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      const faceG = c.createRadialGradient(300, 325, 24, 300, 370, 210);
+      faceG.addColorStop(0, model.skinHighlight);
+      faceG.addColorStop(0.55, model.skinBase);
+      faceG.addColorStop(1, model.skinShadow);
+      c.fillStyle = faceG;
+      tracePresetFaceOval(c);
+      c.fill();
+
+      // 5. Hair Front Crown
+      drawHairFront(c, hStyle, hMain, hHi, hairOverride?.finish || null);
+
+      // 6. Soft Minimal Nose
+      c.save();
+      c.filter = 'blur(5px)';
+      const noseHi = c.createLinearGradient(300, 342, 300, 420);
+      noseHi.addColorStop(0, hexToRgba(model.skinHighlight, 0.42));
+      noseHi.addColorStop(1, hexToRgba(model.skinHighlight, 0.14));
+      c.fillStyle = noseHi;
+      c.beginPath();
+      c.ellipse(300, 384, 6.5, 34, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      c.fillStyle = hexToRgba(model.skinShadow, 0.65);
+      c.beginPath();
+      c.ellipse(288, 426, 5.8, 3.0, 0.18, 0, Math.PI * 2);
+      c.ellipse(312, 426, 5.8, 3.0, -0.18, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = hexToRgba(model.skinShadow, 0.32);
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(300, 422, 17, Math.PI * 0.2, Math.PI * 0.8);
+      c.stroke();
+
+      // 7. Sleek Almond Eyes
+      for (const s of [-1, 1]) {
+        const cx = 300 + s * 70;
+        const cy = 341;
+        c.save();
+        tracePresetEyeAperture(c, s);
+        c.fillStyle = '#f2eee9';
+        c.fill();
+        c.clip();
+
+        const irisG = c.createRadialGradient(cx, cy, 2, cx, cy, 14.5);
+        irisG.addColorStop(0, mixHex(model.eyeColor, '#ffffff', 0.24));
+        irisG.addColorStop(0.7, model.eyeColor);
+        irisG.addColorStop(1, '#121216');
+        c.fillStyle = irisG;
+        c.beginPath();
+        c.arc(cx, cy, 14.2, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = '#09090b';
+        c.beginPath();
+        c.arc(cx, cy, 6.2, 0, Math.PI * 2);
+        c.fill();
+
+        const lidShadow = c.createLinearGradient(cx, 326, cx, 340);
+        lidShadow.addColorStop(0, 'rgba(18, 14, 16, 0.28)');
+        lidShadow.addColorStop(1, 'rgba(18, 14, 16, 0)');
+        c.fillStyle = lidShadow;
+        c.fillRect(cx - 40, 324, 80, 18);
+
+        c.fillStyle = 'rgba(255,255,255,0.92)';
+        c.beginPath();
+        c.arc(cx - 4.2, cy - 3.8, 2.5, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.42)';
+        c.beginPath();
+        c.arc(cx + 4.2, cy + 3.6, 1.3, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        c.strokeStyle = '#181414';
+        c.lineWidth = 2.4;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(300 + s * 36, 344);
+        c.quadraticCurveTo(300 + s * 70, 327, 300 + s * 104, 340);
+        c.stroke();
+
+        c.strokeStyle = hexToRgba(model.skinShadow, 0.55);
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(300 + s * 38, 345);
+        c.quadraticCurveTo(300 + s * 70, 354, 300 + s * 102, 341);
+        c.stroke();
+      }
+
+      // 8. Clean Tapered Natural Eyebrows
+      c.fillStyle = model.browColor;
+      for (const s of [-1, 1]) {
+        tracePresetBrow(c, s);
+        c.fill();
+      }
+
+      // 9. Natural Sculpted Lips
+      const lipG = c.createLinearGradient(300, 468, 300, 514);
+      lipG.addColorStop(0, mixHex(model.lipNatural, '#240f10', 0.12));
+      lipG.addColorStop(0.5, model.lipNatural);
+      lipG.addColorStop(1, mixHex(model.lipNatural, '#ffffff', 0.1));
+      c.fillStyle = lipG;
+      tracePresetLips(c);
+      c.fill();
+
+      c.strokeStyle = hexToRgba('#2b1112', 0.35);
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(252, 487);
+      c.quadraticCurveTo(300, 491, 348, 487);
+      c.stroke();
+    }
+
+    // =========================================================================
+    // 8. 14 MAKEUP & HAIR LAYER RENDERERS
+    // =========================================================================
+    function renderBaseLayer() {
+      const c = ctx.base;
+      clearLayer(c);
+      if (state.sourceType === 'preset') {
+        drawIllustratedModel(c, getActiveModel(), null);
+      } else if (state.sourceType === 'photo' && state.uploadedImage) {
+        const img = state.uploadedImage;
+        const scale = Math.max(VIRTUAL_W / img.width, VIRTUAL_H / img.height);
+        const w = img.width * scale, h = img.height * scale;
+        c.drawImage(img, (VIRTUAL_W - w) / 2, (VIRTUAL_H - h) / 2, w, h);
+      } else if (state.sourceType === 'webcam') {
+        if (state.webcamFrozen && state.frozenFrameCanvas) {
+          c.drawImage(state.frozenFrameCanvas, 0, 0, VIRTUAL_W, VIRTUAL_H);
+        } else if (els.webcamVideo.readyState >= 2) {
+          const vw = els.webcamVideo.videoWidth || 640;
+          const vh = els.webcamVideo.videoHeight || 480;
+          const scale = Math.max(VIRTUAL_W / vw, VIRTUAL_H / vh);
+          const w = vw * scale, h = vh * scale;
+          c.save();
+          c.translate(VIRTUAL_W, 0);
+          c.scale(-1, 1);
+          c.drawImage(els.webcamVideo, (VIRTUAL_W - w) / 2, (VIRTUAL_H - h) / 2, w, h);
+          c.restore();
+        }
+      }
+    }
+
+    function renderHairLayer() {
+      const c = ctx.hair;
+      clearLayer(c);
+      const st = state.makeup.hair;
+      const shade = getShade('hair', st.shadeId);
+      const hasCustomStyle = st.style && st.style !== 'Model Default';
+      if (!shade && !hasCustomStyle) return;
+
+      if (state.sourceType === 'preset') {
+        const model = getActiveModel();
+        const targetStyle = hasCustomStyle ? mapHairStyleName(st.style, model.hairStyle) : model.hairStyle;
+        const tintRatio = shade ? (st.intensity / 100) : 0;
+        const color = shade ? mixHex(model.hairColor, shade.hex, tintRatio) : model.hairColor;
+        const highlight = shade ? mixHex(color, '#ffffff', 0.24) : model.hairHighlight;
+        drawIllustratedModel(c, model, {
+          style: targetStyle,
+          color,
+          highlight,
+          finish: st.finish
+        });
+      }
+    }
+
+    function renderFoundationLayer() {
+      const c = ctx.foundation;
+      clearLayer(c);
+      const st = state.makeup.foundation;
+      const shade = getShade('foundation', st.shadeId);
+      if (!shade) return;
+
+      const covMult = st.style === 'Full' ? 0.52 : st.style === 'Natural' ? 0.34 : 0.2;
+      const alpha = (st.intensity / 100) * covMult;
+      canvases.foundation.style.mixBlendMode = 'normal';
+
+      c.save();
+      c.filter = 'blur(12px)';
+      c.fillStyle = hexToRgba(shade.hex, alpha);
+      if (state.landmarks) {
+        tracePoints(c, getPts(state.landmarks, MP_INDICES.faceOval), true);
+        c.fill();
+        c.globalCompositeOperation = 'destination-out';
+        c.filter = 'blur(4px)';
+        for (const eye of [MP_INDICES.leftEyeUpper.concat([...MP_INDICES.leftEyeLower].reverse()), MP_INDICES.rightEyeUpper.concat([...MP_INDICES.rightEyeLower].reverse())]) {
+          tracePoints(c, getPts(state.landmarks, eye), true);
+          c.fill();
+        }
+        tracePoints(c, getPts(state.landmarks, MP_INDICES.lipsOuter), true);
+        c.fill();
+      } else {
+        applyManualAlign(c);
+        tracePresetFaceOval(c);
+        c.fill();
+        c.globalCompositeOperation = 'destination-out';
+        c.filter = 'blur(3px)';
+        tracePresetEyeAperture(c, -1); c.fill();
+        tracePresetEyeAperture(c, 1); c.fill();
+        tracePresetLips(c); c.fill();
+      }
+      c.restore();
+    }
+
+    function renderContourLayer() {
+      const c = ctx.contour;
+      clearLayer(c);
+      const st = state.makeup.contour;
+      const shade = getShade('contour', st.shadeId);
+      if (!shade) return;
+
+      const skinLum = getSkinLuminance();
+      const baseAlpha = (st.intensity / 100) * (skinLum < 0.35 ? 0.48 : 0.38);
+      const harmonized = state.sourceType === 'preset'
+        ? mixHex(shade.hex, getActiveModel().skinShadow, 0.32)
+        : shade.hex;
+      canvases.contour.style.mixBlendMode = 'multiply';
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        tracePoints(c, getPts(lm, MP_INDICES.faceOval), true);
+        c.clip();
+        c.filter = 'blur(18px)';
+
+        const rx = m.faceW * 0.22;
+        const ry = m.faceW * (st.style === 'Chiseled' ? 0.08 : 0.11);
+        for (const [earIdx, mouthIdx] of [[234, 61], [454, 291]]) {
+          const ear = lm[earIdx], mouth = lm[mouthIdx];
+          const cx = ear.x * 0.62 + mouth.x * 0.38;
+          const cy = ear.y * 0.62 + mouth.y * 0.38;
+          const sideSign = cx < m.noseX ? 1 : -1;
+          drawAirbrushDab(c, cx, cy, rx, ry, m.roll + sideSign * 0.38, harmonized, baseAlpha);
+        }
+        drawAirbrushDab(c, lm[21].x, lm[21].y, m.faceW * 0.15, m.faceW * 0.11, m.roll, harmonized, baseAlpha * 0.65);
+        drawAirbrushDab(c, lm[251].x, lm[251].y, m.faceW * 0.15, m.faceW * 0.11, m.roll, harmonized, baseAlpha * 0.65);
+
+        if (st.style === 'Full + Nose') {
+          const nw = m.faceW * 0.045;
+          drawAirbrushDab(c, lm[197].x - nw, (lm[197].y + lm[4].y) / 2, nw * 0.7, m.faceW * 0.13, m.roll, harmonized, baseAlpha * 0.55);
+          drawAirbrushDab(c, lm[197].x + nw, (lm[197].y + lm[4].y) / 2, nw * 0.7, m.faceW * 0.13, m.roll, harmonized, baseAlpha * 0.55);
+        }
+      } else {
+        applyManualAlign(c);
+        tracePresetFaceOval(c);
+        c.clip();
+        c.filter = 'blur(18px)';
+
+        const ry = st.style === 'Chiseled' ? 22 : 30;
+        drawAirbrushDab(c, 206, 434, 56, ry, 0.42, harmonized, baseAlpha);
+        drawAirbrushDab(c, 394, 434, 56, ry, -0.42, harmonized, baseAlpha);
+        drawAirbrushDab(c, 194, 240, 44, 34, -0.35, harmonized, baseAlpha * 0.62);
+        drawAirbrushDab(c, 406, 240, 44, 34, 0.35, harmonized, baseAlpha * 0.62);
+        drawAirbrushDab(c, 224, 514, 46, 20, 0.58, harmonized, baseAlpha * 0.5);
+        drawAirbrushDab(c, 376, 514, 46, 20, -0.58, harmonized, baseAlpha * 0.5);
+
+        if (st.style === 'Full + Nose') {
+          drawAirbrushDab(c, 286, 386, 9, 36, 0.05, harmonized, baseAlpha * 0.52);
+          drawAirbrushDab(c, 314, 386, 9, 36, -0.05, harmonized, baseAlpha * 0.52);
+        }
+      }
+      c.restore();
+    }
+
+    function renderBlushLayer() {
+      const c = ctx.blush;
+      clearLayer(c);
+      const st = state.makeup.blush;
+      const shade = getShade('blush', st.shadeId);
+      if (!shade) return;
+
+      const skinLum = getSkinLuminance();
+      const isDeep = skinLum < 0.38;
+      canvases.blush.style.mixBlendMode = isDeep ? 'soft-light' : 'multiply';
+      const alpha = (st.intensity / 100) * (isDeep ? 0.68 : 0.42);
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        tracePoints(c, getPts(lm, MP_INDICES.faceOval), true);
+        c.clip();
+        c.filter = 'blur(18px)';
+
+        for (const [cheekIdx, outerIdx] of [[50, 234], [280, 454]]) {
+          const ch = lm[cheekIdx], out = lm[outerIdx];
+          const x = st.style === 'Sculpted' ? (ch.x * 0.65 + out.x * 0.35) : ch.x;
+          const y = st.style === 'Sculpted' ? (ch.y - m.faceW * 0.03) : ch.y;
+          const sideSign = x < m.noseX ? 1 : -1;
+          const rx = m.faceW * (st.style === 'Sculpted' ? 0.21 : 0.17);
+          const ry = m.faceW * (st.style === 'Sculpted' ? 0.11 : 0.14);
+          drawAirbrushDab(c, x, y, rx, ry, m.roll + sideSign * (st.style === 'Sculpted' ? 0.34 : 0.12), shade.hex, alpha);
+        }
+        if (st.style === 'Sun-Kissed') {
+          drawAirbrushDab(c, lm[6].x, (lm[6].y + lm[1].y) / 2, m.faceW * 0.16, m.faceW * 0.075, m.roll, shade.hex, alpha * 0.62);
+        }
+      } else {
+        applyManualAlign(c);
+        tracePresetFaceOval(c);
+        c.clip();
+        c.filter = 'blur(19px)';
+
+        if (st.style === 'Apples') {
+          drawAirbrushDab(c, 224, 404, 46, 40, 0.1, shade.hex, alpha);
+          drawAirbrushDab(c, 376, 404, 46, 40, -0.1, shade.hex, alpha);
+        } else if (st.style === 'Sculpted') {
+          drawAirbrushDab(c, 212, 392, 54, 28, 0.4, shade.hex, alpha);
+          drawAirbrushDab(c, 388, 392, 54, 28, -0.4, shade.hex, alpha);
+        } else {
+          drawAirbrushDab(c, 220, 398, 48, 34, 0.15, shade.hex, alpha);
+          drawAirbrushDab(c, 380, 398, 48, 34, -0.15, shade.hex, alpha);
+          drawAirbrushDab(c, 300, 394, 42, 18, 0, shade.hex, alpha * 0.65);
+        }
+      }
+      c.restore();
+    }
+
+    function renderHighlighterLayer() {
+      const c = ctx.highlighter;
+      clearLayer(c);
+      const st = state.makeup.highlighter;
+      const shade = getShade('highlighter', st.shadeId);
+      if (!shade) return;
+
+      const skinLum = getSkinLuminance();
+      const dewHex = (skinLum < 0.38 && getLuminance(shade.hex) > 0.85)
+        ? mixHex(shade.hex, '#e8c488', 0.42)
+        : shade.hex;
+      const baseAlpha = (st.intensity / 100) * (st.finish === 'Gloss' ? 0.48 : st.finish === 'Shimmer' ? 0.42 : 0.3);
+      canvases.highlighter.style.mixBlendMode = 'screen';
+
+      const drawDewSweep = (x, y, rx, ry, rot, a) => {
+        drawAirbrushDab(c, x, y, rx * 1.35, ry * 1.35, rot, dewHex, a * 0.45);
+        drawAirbrushDab(c, x, y, rx * 0.65, ry * 0.55, rot, '#ffffff', a * 0.52);
+      };
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        tracePoints(c, getPts(lm, MP_INDICES.faceOval), true);
+        c.clip();
+        c.filter = 'blur(12px)';
+
+        for (const idx of [116, 345]) {
+          const pt = lm[idx];
+          const sideSign = pt.x < m.noseX ? 1 : -1;
+          drawDewSweep(pt.x, pt.y, m.faceW * 0.14, m.faceW * 0.05, m.roll + sideSign * 0.36, baseAlpha);
+        }
+        if (st.style === 'Cheek + Nose' || st.style === 'Full Glow') {
+          drawDewSweep(lm[1].x, lm[1].y - m.faceW * 0.02, m.faceW * 0.032, m.faceW * 0.032, m.roll, baseAlpha * 0.85);
+          drawDewSweep(lm[6].x, (lm[6].y + lm[1].y) / 2, m.faceW * 0.02, m.faceW * 0.09, m.roll, baseAlpha * 0.65);
+        }
+        if (st.style === 'Full Glow') {
+          drawDewSweep(lm[0].x, lm[0].y - 3, m.faceW * 0.055, m.faceW * 0.022, m.roll, baseAlpha * 0.65);
+        }
+      } else {
+        applyManualAlign(c);
+        tracePresetFaceOval(c);
+        c.clip();
+        c.filter = 'blur(11px)';
+
+        drawDewSweep(206, 372, 36, 13, 0.38, baseAlpha);
+        drawDewSweep(394, 372, 36, 13, -0.38, baseAlpha);
+
+        if (st.style === 'Cheek + Nose' || st.style === 'Full Glow') {
+          drawDewSweep(300, 384, 7, 26, 0, baseAlpha * 0.72);
+          drawDewSweep(300, 418, 9, 8, 0, baseAlpha * 0.88);
+        }
+        if (st.style === 'Full Glow') {
+          drawDewSweep(300, 466, 16, 6, 0, baseAlpha * 0.65);
+          drawDewSweep(300, 262, 34, 14, 0, baseAlpha * 0.38);
+        }
+      }
+      c.restore();
+    }
+
+    function renderBrowsLayer() {
+      const c = ctx.brows;
+      clearLayer(c);
+      const st = state.makeup.brows;
+      const shade = getShade('brows', st.shadeId);
+      if (!shade) return;
+
+      const isEditorial = getLuminance(shade.hex) > 0.65 || (hexToRgb(shade.hex).b > hexToRgb(shade.hex).r + 45) || (hexToRgb(shade.hex).r > hexToRgb(shade.hex).g + 60);
+      canvases.brows.style.mixBlendMode = isEditorial ? 'normal' : 'multiply';
+      const alpha = (st.intensity / 100) * (state.landmarks ? 0.58 : 0.82);
+
+      c.save();
+      c.fillStyle = hexToRgba(shade.hex, alpha);
+      if (state.landmarks) {
+        c.filter = 'blur(2.8px)';
+        tracePoints(c, getPts(state.landmarks, MP_INDICES.leftBrow), true); c.fill();
+        tracePoints(c, getPts(state.landmarks, MP_INDICES.rightBrow), true); c.fill();
+      } else {
+        applyManualAlign(c);
+        c.filter = 'blur(0.8px)';
+        for (const s of [-1, 1]) {
+          tracePresetBrow(c, s);
+          c.fill();
+          if (st.finish === 'Gloss' || st.finish === 'Shimmer') {
+            c.strokeStyle = st.finish === 'Gloss' ? 'rgba(255,255,255,0.28)' : 'rgba(255,244,210,0.34)';
+            c.lineWidth = 1.6;
+            c.beginPath();
+            c.moveTo(300 + s * 36, 304);
+            c.quadraticCurveTo(300 + s * 72, 294, 300 + s * 106, 303);
+            c.stroke();
+          }
+        }
+      }
+      c.restore();
+    }
+
+    function cutEyeApertures(c) {
+      c.save();
+      c.globalCompositeOperation = 'destination-out';
+      c.filter = 'blur(1.5px)';
+      c.fillStyle = '#000';
+      if (state.landmarks) {
+        for (const [up, low] of [[MP_INDICES.leftEyeUpper, MP_INDICES.leftEyeLower], [MP_INDICES.rightEyeUpper, MP_INDICES.rightEyeLower]]) {
+          tracePoints(c, getPts(state.landmarks, up.concat([...low].reverse())), true);
+          c.fill();
+        }
+      } else {
+        tracePresetEyeAperture(c, -1); c.fill();
+        tracePresetEyeAperture(c, 1); c.fill();
+      }
+      c.restore();
+    }
+
+    function renderEyeshadowCreaseLayer() {
+      const c = ctx.eyeshadowCrease;
+      clearLayer(c);
+      const st = state.makeup.eyeshadowCrease;
+      const shade = getShade('eyeshadowCrease', st.shadeId);
+      if (!shade) return;
+
+      const isDeep = getSkinLuminance() < 0.38;
+      const isLightPigment = getLuminance(shade.hex) > 0.55;
+      canvases.eyeshadowCrease.style.mixBlendMode = (isDeep || isLightPigment) ? 'normal' : 'multiply';
+      const alpha = (st.intensity / 100) * (state.landmarks ? 0.56 : 0.72);
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        c.filter = 'blur(10px)';
+        for (const [inIdx, outIdx, topIdx] of [[133, 33, 159], [362, 263, 386]]) {
+          const ew = Math.hypot(lm[outIdx].x - lm[inIdx].x, lm[outIdx].y - lm[inIdx].y);
+          const cx = st.style === 'Outer V' ? (lm[outIdx].x * 0.7 + lm[topIdx].x * 0.3) : lm[topIdx].x;
+          const cy = lm[topIdx].y - ew * 0.22;
+          drawAirbrushDab(c, cx, cy, ew * (st.style === 'Smoky' ? 0.75 : 0.62), ew * (st.style === 'Smoky' ? 0.36 : 0.26), m.roll, shade.hex, alpha);
+        }
+        cutEyeApertures(c);
+      } else {
+        applyManualAlign(c);
+        c.filter = 'blur(10px)';
+        for (const s of [-1, 1]) {
+          const cx = st.style === 'Outer V' ? (300 + s * 92) : (300 + s * 74);
+          const rx = st.style === 'Smoky' ? 46 : st.style === 'Outer V' ? 34 : 42;
+          const ry = st.style === 'Smoky' ? 22 : 17;
+          drawAirbrushDab(c, cx, 322, rx, ry, s * -0.14, shade.hex, alpha);
+          if (st.style === 'Smoky') {
+            drawAirbrushDab(c, 300 + s * 74, 353, 34, 8, 0, shade.hex, alpha * 0.55);
+          }
+        }
+        cutEyeApertures(c);
+      }
+      c.restore();
+    }
+
+    function renderEyeshadowLidLayer() {
+      const c = ctx.eyeshadowLid;
+      clearLayer(c);
+      const st = state.makeup.eyeshadowLid;
+      const shade = getShade('eyeshadowLid', st.shadeId);
+      if (!shade) return;
+
+      const alpha = (st.intensity / 100) * (state.landmarks ? 0.58 : 0.78);
+      canvases.eyeshadowLid.style.mixBlendMode = 'normal';
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        c.filter = st.style === 'Cut Crease' ? 'blur(2.5px)' : 'blur(6px)';
+        for (const [inIdx, outIdx, topIdx] of [[133, 33, 159], [362, 263, 386]]) {
+          const ew = Math.hypot(lm[outIdx].x - lm[inIdx].x, lm[outIdx].y - lm[inIdx].y);
+          const cx = lm[topIdx].x;
+          const cy = lm[topIdx].y - ew * 0.08;
+          drawAirbrushDab(c, cx, cy, ew * (st.style === 'Halo' ? 0.34 : 0.52), ew * 0.2, m.roll, shade.hex, alpha);
+        }
+        cutEyeApertures(c);
+      } else {
+        applyManualAlign(c);
+        c.filter = st.style === 'Cut Crease' ? 'blur(2.2px)' : 'blur(6px)';
+        for (const s of [-1, 1]) {
+          const cx = 300 + s * 70;
+          const rx = st.style === 'Halo' ? 22 : 34;
+          drawAirbrushDab(c, cx, 331, rx, 13, s * -0.06, shade.hex, alpha);
+          if (st.finish === 'Shimmer' || st.finish === 'Gloss') {
+            drawAirbrushDab(c, cx, 330, rx * 0.52, 6, 0, '#ffffff', alpha * 0.38);
+          }
+        }
+        cutEyeApertures(c);
+      }
+      c.restore();
+    }
+
+    function renderEyeshadowInnerLayer() {
+      const c = ctx.eyeshadowInner;
+      clearLayer(c);
+      const st = state.makeup.eyeshadowInner;
+      const shade = getShade('eyeshadowInner', st.shadeId);
+      if (!shade) return;
+
+      const alpha = (st.intensity / 100) * (state.landmarks ? 0.7 : 0.88);
+      canvases.eyeshadowInner.style.mixBlendMode = 'normal';
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        c.filter = st.style === 'V-Wing' ? 'blur(2.5px)' : 'blur(5px)';
+        for (const [inIdx, outIdx] of [[133, 33], [362, 263]]) {
+          const ew = Math.hypot(lm[outIdx].x - lm[inIdx].x, lm[outIdx].y - lm[inIdx].y);
+          const r = ew * (st.style === 'Spotlight' ? 0.24 : 0.18);
+          drawAirbrushDab(c, lm[inIdx].x, lm[inIdx].y, r, r * 0.85, m.roll, shade.hex, alpha);
+        }
+        cutEyeApertures(c);
+      } else {
+        applyManualAlign(c);
+        c.filter = st.style === 'V-Wing' ? 'blur(2.2px)' : 'blur(5.5px)';
+        for (const s of [-1, 1]) {
+          const ix = 300 + s * 36;
+          const r = st.style === 'Spotlight' ? 18 : 13;
+          drawAirbrushDab(c, ix, 344, r, r * 0.85, 0, shade.hex, alpha);
+          if (st.finish === 'Shimmer' || st.finish === 'Gloss') {
+            drawAirbrushDab(c, ix, 344, r * 0.45, r * 0.4, 0, '#ffffff', alpha * 0.45);
+          }
+        }
+        cutEyeApertures(c);
+      }
+      c.restore();
+    }
+
+    function renderEyelinerLayer() {
+      const c = ctx.eyeliner;
+      clearLayer(c);
+      const st = state.makeup.eyeliner;
+      const shade = getShade('eyeliner', st.shadeId);
+      if (!shade) return;
+
+      const alpha = (st.intensity / 100) * 0.95;
+      c.save();
+      c.strokeStyle = hexToRgba(shade.hex, alpha);
+      c.fillStyle = hexToRgba(shade.hex, alpha);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const eyes = [
+          { up: MP_INDICES.leftEyeUpper, inner: lm[133], outer: lm[33], lowerRef: lm[7] },
+          { up: MP_INDICES.rightEyeUpper, inner: lm[362], outer: lm[263], lowerRef: lm[249] }
+        ];
+        for (const eye of eyes) {
+          const pts = getPts(lm, eye.up);
+          const ew = Math.hypot(eye.outer.x - eye.inner.x, eye.outer.y - eye.inner.y);
+          c.lineWidth = Math.max(1.4, ew * (st.style === 'Tightline' ? 0.032 : 0.052));
+          tracePoints(c, pts, false);
+          c.stroke();
+
+          if (st.style === 'Winged') {
+            const dx = eye.outer.x - eye.lowerRef.x;
+            const dy = eye.outer.y - eye.lowerRef.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const ux = dx / len, uy = Math.min(-0.22, dy / len);
+            const wingLen = ew * 0.34;
+            const tipX = eye.outer.x + ux * wingLen;
+            const tipY = eye.outer.y + uy * wingLen;
+            const anchor = pts[eye.outer === pts[0] ? 2 : pts.length - 3];
+            c.beginPath();
+            c.moveTo(anchor.x, anchor.y - c.lineWidth * 0.35);
+            c.lineTo(tipX, tipY);
+            c.lineTo(eye.outer.x, eye.outer.y + c.lineWidth * 0.35);
+            c.closePath();
+            c.fill();
+          }
+        }
+      } else {
+        applyManualAlign(c);
+        for (const s of [-1, 1]) {
+          const inX = 300 + s * 36, outX = 300 + s * 104, midX = 300 + s * 70;
+          c.lineWidth = st.style === 'Tightline' ? 2.4 : 3.6;
+          c.beginPath();
+          c.moveTo(inX, 344);
+          c.quadraticCurveTo(midX, 326, outX, 340);
+          c.stroke();
+
+          if (st.style === 'Winged') {
+            c.beginPath();
+            c.moveTo(300 + s * 88, 333);
+            c.lineTo(300 + s * 120, 331);
+            c.lineTo(outX, 342);
+            c.closePath();
+            c.fill();
+          }
+        }
+      }
+      c.restore();
+    }
+
+    function renderWaterlineLayer() {
+      const c = ctx.waterline;
+      clearLayer(c);
+      const st = state.makeup.waterline;
+      const shade = getShade('waterline', st.shadeId);
+      if (!shade) return;
+
+      const alpha = (st.intensity / 100) * 0.85;
+      c.save();
+      c.strokeStyle = hexToRgba(shade.hex, alpha);
+      c.lineCap = 'round';
+      c.filter = st.style === 'Smudged' ? 'blur(2.4px)' : 'blur(0.7px)';
+
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        for (const [up, low] of [[MP_INDICES.leftEyeUpper, MP_INDICES.leftEyeLower], [MP_INDICES.rightEyeUpper, MP_INDICES.rightEyeLower]]) {
+          const lPts = getPts(lm, low);
+          const ew = Math.hypot(lPts[lPts.length - 1].x - lPts[0].x, lPts[lPts.length - 1].y - lPts[0].y);
+          c.lineWidth = Math.max(1.2, ew * (st.style === 'Smudged' ? 0.052 : 0.03));
+          tracePoints(c, lPts.slice(1, -1), false);
+          c.stroke();
+          if (st.style === 'Tight + Lower') {
+            tracePoints(c, getPts(lm, up).slice(1, -1), false);
+            c.stroke();
+          }
+        }
+      } else {
+        applyManualAlign(c);
+        c.lineWidth = st.style === 'Smudged' ? 4.0 : 2.1;
+        for (const s of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(300 + s * 38, 345);
+          c.quadraticCurveTo(300 + s * 70, 354, 300 + s * 102, 341);
+          c.stroke();
+          if (st.style === 'Tight + Lower') {
+            c.beginPath();
+            c.moveTo(300 + s * 38, 343);
+            c.quadraticCurveTo(300 + s * 70, 328, 300 + s * 102, 340);
+            c.stroke();
+          }
+        }
+      }
+      c.restore();
+    }
+
+    function drawTaperedLash(c, x0, y0, x1, y1, ctrlX, ctrlY, baseWidth, color) {
+      const dx = x1 - x0, dy = y1 - y0;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = (-dy / len) * (baseWidth * 0.5);
+      const ny = (dx / len) * (baseWidth * 0.5);
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(x0 + nx, y0 + ny);
+      c.quadraticCurveTo(ctrlX + nx * 0.4, ctrlY + ny * 0.4, x1, y1);
+      c.quadraticCurveTo(ctrlX - nx * 0.4, ctrlY - ny * 0.4, x0 - nx, y0 - ny);
+      c.closePath();
+      c.fill();
+    }
+
+    function renderMascaraLayer() {
+      const c = ctx.mascara;
+      clearLayer(c);
+      const st = state.makeup.mascara;
+      const shade = getShade('mascara', st.shadeId);
+      if (!shade) return;
+
+      const alpha = (st.intensity / 100) * 0.94;
+      const col = hexToRgba(shade.hex, alpha);
+      const count = st.style === 'Voluminous' ? 28 : st.style === 'Wispy' ? 22 : st.style === 'Cat Eye' ? 24 : 18;
+      const lenMult = st.style === 'Voluminous' ? 1.25 : st.style === 'Cat Eye' ? 1.3 : st.style === 'Wispy' ? 1.15 : 0.95;
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const eyeDefs = [
+          { up: [...MP_INDICES.leftEyeUpper].reverse(), low: [...MP_INDICES.leftEyeLower].reverse() },
+          { up: MP_INDICES.rightEyeUpper, low: MP_INDICES.rightEyeLower }
+        ];
+        for (const ed of eyeDefs) {
+          const uPts = getPts(lm, ed.up);
+          const lPts = getPts(lm, ed.low);
+          const inner = uPts[0], outer = uPts[uPts.length - 1];
+          const ew = Math.hypot(outer.x - inner.x, outer.y - inner.y);
+          const eyeCx = (inner.x + outer.x) / 2;
+          const eyeCy = (uPts[4].y + lPts[4].y) / 2;
+          const outDirX = (outer.x - inner.x) / (ew || 1);
+
+          c.strokeStyle = hexToRgba(shade.hex, alpha * 0.72);
+          c.lineWidth = Math.max(1.2, ew * 0.032);
+          c.lineCap = 'round';
+          tracePoints(c, uPts.slice(1), false);
+          c.stroke();
+
+          const samplePoly = (pts, t) => {
+            const idx = t * (pts.length - 1);
+            const i0 = Math.min(pts.length - 2, Math.floor(idx));
+            const f = idx - i0;
+            return {
+              x: pts[i0].x + (pts[i0 + 1].x - pts[i0].x) * f,
+              y: pts[i0].y + (pts[i0 + 1].y - pts[i0].y) * f
+            };
+          };
+
+          for (let i = 1; i <= count; i++) {
+            const t = 0.08 + (i / (count + 1)) * 0.9;
+            const pt = samplePoly(uPts, t);
+            const vx = pt.x - eyeCx, vy = pt.y - eyeCy;
+            const vl = Math.hypot(vx, vy) || 1;
+            const nx = vx / vl, ny = Math.min(-0.45, vy / vl);
+            const catBoost = st.style === 'Cat Eye' ? (0.6 + t * 0.85) : (0.55 + Math.sin(t * Math.PI) * 0.6);
+            const l = ew * 0.21 * lenMult * catBoost;
+            const tipX = pt.x + (nx * 0.55 + outDirX * (t - 0.35) * 0.75) * l;
+            const tipY = pt.y + ny * l;
+            const bw = Math.max(1.0, ew * (st.style === 'Voluminous' ? 0.032 : 0.022));
+            drawTaperedLash(c, pt.x, pt.y, tipX, tipY, (pt.x + tipX) / 2, pt.y + ny * l * 0.45, bw, col);
+          }
+
+          for (let i = 2; i < 11; i++) {
+            const t = 0.15 + (i / 12) * 0.75;
+            const pt = samplePoly(lPts, t);
+            const l = ew * 0.085;
+            const tipX = pt.x + outDirX * (t - 0.4) * l * 0.5;
+            const tipY = pt.y + l;
+            drawTaperedLash(c, pt.x, pt.y, tipX, tipY, pt.x, pt.y + l * 0.5, Math.max(0.8, ew * 0.015), hexToRgba(shade.hex, alpha * 0.52));
+          }
+        }
+      } else {
+        applyManualAlign(c);
+        for (const s of [-1, 1]) {
+          const p0 = { x: 300 + s * 36, y: 344 };
+          const p1 = { x: 300 + s * 70, y: 327 };
+          const p2 = { x: 300 + s * 104, y: 340 };
+          const quadPt = (t) => {
+            const mt = 1 - t;
+            return {
+              x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+              y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y
+            };
+          };
+          for (let i = 1; i <= count; i++) {
+            const t = i / (count + 1);
+            const pt = quadPt(t);
+            const catBoost = st.style === 'Cat Eye' ? (0.65 + t * 0.85) : (0.55 + Math.sin(t * Math.PI) * 0.6);
+            const l = 13.0 * lenMult * catBoost;
+            const dx = s * (t - 0.35) * l * 0.72;
+            const dy = -l;
+            drawTaperedLash(c, pt.x, pt.y, pt.x + dx, pt.y + dy, pt.x + dx * 0.45, pt.y + dy * 0.4, st.style === 'Voluminous' ? 2.1 : 1.5, col);
+          }
+          for (let i = 2; i < 12; i++) {
+            const t = i / 13;
+            const mt = 1 - t;
+            const x0 = mt * mt * (300 + s * 38) + 2 * mt * t * (300 + s * 70) + t * t * (300 + s * 102);
+            const y0 = mt * mt * 345 + 2 * mt * t * 354 + t * t * 341;
+            drawTaperedLash(c, x0, y0, x0 + s * (t - 0.4) * 3, y0 + 5.0, x0, y0 + 2.4, 1.0, hexToRgba(shade.hex, alpha * 0.55));
+          }
+        }
+      }
+      c.restore();
+    }
+
+    function renderLipstickLayer() {
+      const c = ctx.lipstick;
+      clearLayer(c);
+      const st = state.makeup.lipstick;
+      const shade = getShade('lipstick', st.shadeId);
+      if (!shade) return;
+
+      const alpha = (st.intensity / 100) * (state.landmarks ? 0.66 : 0.88);
+      const isDeep = getSkinLuminance() < 0.38;
+      canvases.lipstick.style.mixBlendMode = (state.landmarks && getLuminance(shade.hex) < 0.48) ? 'multiply' : 'normal';
+
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        const blurPx = st.style === 'Soft Blur' ? Math.max(3, m.faceW * 0.018) : Math.max(1.5, m.faceW * 0.008);
+        c.filter = `blur(${blurPx}px)`;
+        c.fillStyle = hexToRgba(shade.hex, alpha);
+        tracePoints(c, getPts(lm, MP_INDICES.lipsOuter), true);
+        c.fill();
+
+        const mouthOpen = Math.hypot(lm[14].x - lm[13].x, lm[14].y - lm[13].y);
+        if (mouthOpen > m.faceW * 0.028) {
+          c.globalCompositeOperation = 'destination-out';
+          c.filter = 'blur(1.5px)';
+          tracePoints(c, getPts(lm, MP_INDICES.lipsInner), true);
+          c.fill();
+        }
+      } else {
+        applyManualAlign(c);
+        c.filter = st.style === 'Soft Blur' ? 'blur(2.5px)' : 'blur(0.5px)';
+        const lipG = c.createLinearGradient(300, 468, 300, 514);
+        const topColor = st.style === 'Ombré' ? mixHex(shade.hex, '#240b0e', 0.42) : mixHex(shade.hex, '#1f0b0c', 0.14);
+        const midColor = shade.hex;
+        const botColor = st.style === 'Ombré' ? mixHex(shade.hex, '#ffffff', 0.22) : mixHex(shade.hex, '#ffffff', isDeep ? 0.08 : 0.05);
+        lipG.addColorStop(0, hexToRgba(topColor, alpha));
+        lipG.addColorStop(0.5, hexToRgba(midColor, alpha));
+        lipG.addColorStop(1, hexToRgba(botColor, alpha));
+        c.fillStyle = lipG;
+        tracePresetLips(c);
+        c.fill();
+
+        c.filter = 'none';
+        c.strokeStyle = hexToRgba('#1c080a', alpha * 0.42);
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(252, 487);
+        c.quadraticCurveTo(300, 491, 348, 487);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function renderSpecularLayer() {
+      const c = ctx.specular;
+      clearLayer(c);
+      const st = state.makeup.lipstick;
+      const shade = getShade('lipstick', st.shadeId);
+      if (!shade || (st.finish !== 'Gloss' && st.finish !== 'Shimmer')) return;
+
+      const a = (st.intensity / 100) * (st.finish === 'Gloss' ? 0.55 : 0.32);
+      c.save();
+      c.filter = 'blur(3px)';
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        const lx = (lm[14].x + lm[17].x) / 2;
+        const ly = (lm[14].y + lm[17].y) / 2;
+        drawAirbrushDab(c, lx, ly, m.faceW * 0.08, m.faceW * 0.025, m.roll, '#ffffff', a);
+      } else {
+        applyManualAlign(c);
+        drawAirbrushDab(c, 300, 498, 22, 6, 0, '#ffffff', a);
+        drawAirbrushDab(c, 286, 477, 8, 3, -0.1, '#ffffff', a * 0.55);
+        drawAirbrushDab(c, 314, 477, 8, 3, 0.1, '#ffffff', a * 0.55);
+      }
+      c.restore();
+    }
+
+    function drawGemDot(c, x, y, r, hex, alpha) {
+      c.save();
+      c.globalAlpha = alpha;
+      const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.45, hex);
+      g.addColorStop(1, mixHex(hex, '#141418', 0.45));
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.85)';
+      c.lineWidth = Math.max(0.7, r * 0.22);
+      c.beginPath();
+      c.moveTo(x - r * 0.75, y); c.lineTo(x + r * 0.75, y);
+      c.moveTo(x, y - r * 0.75); c.lineTo(x, y + r * 0.75);
+      c.stroke();
+      c.restore();
+    }
+
+    function renderGemstonesLayer() {
+      const c = ctx.gemstones;
+      clearLayer(c);
+      const st = state.makeup.gemstones;
+      const shade = getShade('gemstones', st.shadeId);
+      if (!shade) return;
+
+      const alpha = (st.intensity / 100);
+      c.save();
+      if (state.landmarks) {
+        const lm = state.landmarks;
+        const m = getLiveFaceMetrics(lm);
+        const r = Math.max(2.6, m.faceW * 0.017);
+        if (st.style === 'Inner Corner' || st.style === 'Euphoria') {
+          drawGemDot(c, lm[133].x, lm[133].y, r * 1.1, shade.hex, alpha);
+          drawGemDot(c, lm[362].x, lm[362].y, r * 1.1, shade.hex, alpha);
+        }
+        if (st.style === 'Under Eye' || st.style === 'Euphoria') {
+          for (const idx of [145, 374]) {
+            drawGemDot(c, lm[idx].x, lm[idx].y + r * 2.8, r, shade.hex, alpha);
+            drawGemDot(c, lm[idx].x - r * 3.1, lm[idx].y + r * 2.2, r * 0.8, shade.hex, alpha);
+            drawGemDot(c, lm[idx].x + r * 3.1, lm[idx].y + r * 2.2, r * 0.8, shade.hex, alpha);
+          }
+        }
+        if (st.style === 'Wing Trail' || st.style === 'Euphoria') {
+          for (const [outIdx, inIdx] of [[33, 133], [263, 362]]) {
+            const dx = lm[outIdx].x - lm[inIdx].x;
+            const sgn = dx >= 0 ? 1 : -1;
+            drawGemDot(c, lm[outIdx].x + sgn * r * 2.2, lm[outIdx].y - r * 0.8, r * 1.05, shade.hex, alpha);
+            drawGemDot(c, lm[outIdx].x + sgn * r * 5.0, lm[outIdx].y - r * 2.4, r * 0.85, shade.hex, alpha);
+            drawGemDot(c, lm[outIdx].x + sgn * r * 7.4, lm[outIdx].y - r * 4.0, r * 0.68, shade.hex, alpha);
+          }
+        }
+        if (st.style === 'Brow Arch') {
+          for (const idxs of [[55, 52, 46], [285, 282, 276]]) {
+            idxs.forEach((idx, k) => drawGemDot(c, lm[idx].x, lm[idx].y + r * 1.4, r * (k === 1 ? 1.0 : 0.82), shade.hex, alpha));
+          }
+        }
+      } else {
+        applyManualAlign(c);
+        for (const s of [-1, 1]) {
+          if (st.style === 'Inner Corner' || st.style === 'Euphoria') {
+            drawGemDot(c, 300 + s * 34, 344, 4.4, shade.hex, alpha);
+          }
+          if (st.style === 'Under Eye' || st.style === 'Euphoria') {
+            drawGemDot(c, 300 + s * 70, 364, 4.0, shade.hex, alpha);
+            drawGemDot(c, 300 + s * 56, 362, 3.1, shade.hex, alpha);
+            drawGemDot(c, 300 + s * 84, 362, 3.1, shade.hex, alpha);
+          }
+          if (st.style === 'Wing Trail' || st.style === 'Euphoria') {
+            drawGemDot(c, 300 + s * 111, 338, 4.4, shade.hex, alpha);
+            drawGemDot(c, 300 + s * 123, 332, 3.6, shade.hex, alpha);
+            drawGemDot(c, 300 + s * 134, 326, 2.9, shade.hex, alpha);
+          }
+          if (st.style === 'Brow Arch') {
+            drawGemDot(c, 300 + s * 44, 313, 3.2, shade.hex, alpha);
+            drawGemDot(c, 300 + s * 72, 305, 4.0, shade.hex, alpha);
+            drawGemDot(c, 300 + s * 102, 311, 3.2, shade.hex, alpha);
+          }
+        }
+      }
+      c.restore();
+    }
+
+    function renderMeshLayer() {
+      const c = ctx.mesh;
+      clearLayer(c);
+      if (!state.showMesh || !state.landmarks) {
+        canvases.mesh.classList.add('hidden');
+        return;
+      }
+      canvases.mesh.classList.remove('hidden');
+      c.fillStyle = 'rgba(201, 169, 110, 0.72)';
+      for (const pt of state.landmarks) {
+        c.beginPath();
+        c.arc(pt.x, pt.y, 1.35, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    function renderAllLayers() {
+      renderBaseLayer();
+      renderHairLayer();
+      renderFoundationLayer();
+      renderContourLayer();
+      renderBlushLayer();
+      renderHighlighterLayer();
+      renderBrowsLayer();
+      renderEyeshadowCreaseLayer();
+      renderEyeshadowLidLayer();
+      renderEyeshadowInnerLayer();
+      renderEyelinerLayer();
+      renderWaterlineLayer();
+      renderMascaraLayer();
+      renderLipstickLayer();
+      renderSpecularLayer();
+      renderGemstonesLayer();
+      renderMeshLayer();
+    }
+
+    // =========================================================================
+    // 9. VERIFIED REAL-WORLD PRODUCT MATCHING & PIGMENT SWATCH THUMBNAILS
+    // =========================================================================
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
+          case g: h = ((b - r) / d + 2) * 60; break;
+          case b: h = ((r - g) / d + 4) * 60; break;
+        }
+      }
+      return { h, s, l };
+    }
+
+    function selectColorMatchedProduct(cat, shade, style) {
+      const { r, g, b } = hexToRgb(shade.hex);
+      const { h, s, l } = rgbToHsl(r, g, b);
+      const id = shade.id;
+
+      if (cat === 'mascara') {
+        if (id === 'ms-emerald') return { brand: "L'Oréal Paris", name: 'Voluminous Original Mascara', shadeName: '960 Deep Green', price: 11, store: "L'Oréal", url: 'https://www.lorealparisusa.com/makeup/eye/mascara/voluminous-original-washable-bold-eye-mascara', desc: 'Buildable, clump-resistant volumizing mascara in rich forest emerald.' };
+        if (id === 'ms-burgundy') return { brand: "L'Oréal Paris", name: 'Voluminous Original Mascara', shadeName: '950 Deep Burgundy', price: 11, store: "L'Oréal", url: 'https://www.lorealparisusa.com/makeup/eye/mascara/voluminous-original-washable-bold-eye-mascara', desc: 'Iconic lengthening & thickening formula in deep wine burgundy.' };
+        if (id === 'ms-lime') return { brand: 'Sunset Makeup', name: 'Pastel Colorful Mascara', shadeName: 'Light Green', price: 14, store: 'Sunset Makeup', url: 'https://sunsetmakeup.com/products/pastel-colorful-mascaras', desc: 'High-pigment bright lime-green mascara formulated to show up on dark lashes.' };
+        if (id === 'ms-aqua') return { brand: 'Sunset Makeup', name: 'Pastel Colorful Mascara', shadeName: 'Light Blue', price: 14, store: 'Sunset Makeup', url: 'https://sunsetmakeup.com/products/pastel-colorful-mascaras', desc: 'Opaque electric aqua colored mascara with a defining bristle wand.' };
+        if (id === 'ms-pink') return { brand: 'Sunset Makeup', name: 'Pastel Colorful Mascara', shadeName: 'Light Pink', price: 14, store: 'Sunset Makeup', url: 'https://sunsetmakeup.com/products/pastel-colorful-mascaras', desc: 'Vibrant pastel pink mascara with full-coverage waterproof pigment.' };
+        if (id === 'ms-white') return { brand: 'Sunset Makeup', name: 'Colorful Mascara', shadeName: 'White #10', price: 14, store: 'Sunset Makeup', url: 'https://sunsetmakeup.com/products/colorful-mascaras', desc: 'Crisp snow-white editorial mascara that coats lashes in one swipe.' };
+        if (id === 'ms-magenta') return { brand: 'ColourPop', name: 'BFF Volumizing Mascara', shadeName: 'Pink Inc.', price: 10, store: 'Ulta', url: 'https://www.ulta.com/p/bff-volumizing-mascara-pimprod2009401', desc: 'Bold magenta volumizing mascara with a twisted nylon brush.' };
+        if (id === 'ms-silver') return { brand: 'Maybelline', name: 'Lash Sensational Sky High', shadeName: 'Space Diamond / Silver', price: 13, store: 'Maybelline', url: 'https://www.maybelline.com/eye-makeup/mascara/lash-sensational-sky-high-washable-mascara-makeup', desc: 'Limitless length & shimmer-silver chrome sparkle topcoat.' };
+        if (id === 'ms-navy' || id === 'ms-cobalt') return { brand: 'Benefit Cosmetics', name: 'BADgal BANG! Volumizing Mascara', shadeName: 'Power Blue', price: 29, store: 'Benefit', url: 'https://www.benefitcosmetics.com/en-us/product/badgal-bang-volumizing-mascara', desc: '36-hour gravity-defying volume in vibrant cobalt blue.' };
+        if (id === 'ms-violet' || id === 'ms-plum') return { brand: 'Benefit Cosmetics', name: 'BADgal BANG! Volumizing Mascara', shadeName: 'Wild Plum', price: 29, store: 'Benefit', url: 'https://www.benefitcosmetics.com/en-us/product/badgal-bang-volumizing-mascara', desc: 'Smudge-proof aero-particle volume in rich editorial plum-violet.' };
+        if (id === 'ms-brown' || id === 'ms-auburn') return { brand: 'Benefit Cosmetics', name: 'BADgal BANG! Volumizing Mascara', shadeName: 'Rebel Brown', price: 29, store: 'Benefit', url: 'https://www.benefitcosmetics.com/en-us/product/badgal-bang-volumizing-mascara', desc: 'Warm espresso-brown lengthening & volumizing lash formula.' };
+        return { brand: 'Fenty Beauty', name: 'Hella Thicc Volumizing Mascara', shadeName: "Cuz I'm Black", price: 19, store: 'Fenty Beauty', url: 'https://fentybeauty.com/products/hella-thicc-volumizing-mascara-cuz-im-black', desc: 'Ultra-creamy, sweat-resistant jet-black mascara for dramatic lift.' };
+      }
+
+      if (cat === 'eyeliner') {
+        if (id === 'el-black' || id === 'el-charcoal') return { brand: 'Stila', name: 'Stay All Day Waterproof Liquid Eye Liner', shadeName: 'Intense Black', price: 24, store: 'Stila', url: 'https://www.stilacosmetics.com/products/stay-all-day-waterproof-liquid-eye-liner', desc: 'Precision felt-tip waterproof liquid liner that glides without skipping.' };
+        if (id === 'el-espresso') return { brand: 'Stila', name: 'Stay All Day Waterproof Liquid Eye Liner', shadeName: 'Dark Brown', price: 24, store: 'Stila', url: 'https://www.stilacosmetics.com/products/stay-all-day-waterproof-liquid-eye-liner', desc: 'Smudge-proof espresso brown liquid liner with a razor-sharp tip.' };
+        if (id === 'el-gold' || id === 'el-silver') return { brand: 'Urban Decay', name: 'Heavy Metal Glitter Eyeliner', shadeName: id === 'el-gold' ? 'Midnight Cowboy' : 'Glam Rock', price: 24, store: 'Urban Decay', url: 'https://www.urbandecay.com/heavy-metal-glitter-eyeliner/ud224.html', desc: 'Water-based metallic shimmer liner with a fine precision brush.' };
+        const nyxMap = { 'el-white': 'White', 'el-navy': 'Sapphire', 'el-cobalt': 'Sapphire', 'el-cyan': 'Turquoise', 'el-emerald': 'Emerald', 'el-lime': 'Lime', 'el-yellow': 'Yellow', 'el-red': 'Red', 'el-pink': 'Pink Spirit', 'el-lilac': 'Lilac', 'el-purple': 'Violet' };
+        return { brand: 'NYX Professional Makeup', name: 'Epic Wear Waterproof Liquid Liner', shadeName: nyxMap[id] || 'Sapphire', price: 11, store: 'NYX', url: 'https://www.nyxcosmetics.com/eye/eyeliner/epic-wear-liquid-liner/NYX_805.html', desc: 'Flexible, smudge-proof graphic liquid pigment in vivid matte shades.' };
+      }
+
+      if (cat === 'waterline') {
+        const udMap = { 'wl-kohl': 'Perversion', 'wl-brown': 'Whiskey', 'wl-nude': 'Walk of Shame', 'wl-white': 'Yeyo', 'wl-cyan': 'Deep End', 'wl-cobalt': 'Chaos', 'wl-emerald': 'Mildew', 'wl-olive': 'Stargazer', 'wl-purple': 'Psychedelic Sister', 'wl-pink': 'Woodstock', 'wl-burgundy': 'Alkaline', 'wl-gold': 'Goldmine' };
+        return { brand: 'Urban Decay', name: '24/7 Glide-On Waterproof Eyeliner Pencil', shadeName: udMap[id] || 'Perversion', price: 25, store: 'Urban Decay', url: 'https://www.urbandecay.com/24-7-glide-on-eye-pencil/122.html', desc: 'Ultra-creamy, waterproof waterline kohl pencil enriched with jojoba oil.' };
+      }
+
+      if (cat === 'eyeshadowCrease' || cat === 'eyeshadowLid' || cat === 'eyeshadowInner') {
+        if (s > 0.42) {
+          const afShade = h < 20 || h >= 340 ? 'Scream of Consciousness' : h < 50 ? 'Dionysus' : h < 95 ? 'Cloned' : h < 170 ? 'Vertigo Flowers' : h < 250 ? 'Blue Monday' : h < 305 ? 'Dionysus' : 'Replicant';
+          return { brand: 'about-face', name: 'Matte Fluid Eye Paint', shadeName: afShade, price: 16, store: 'about-face', url: 'https://aboutface.com/products/matte-fluid-eye-paint', desc: 'One-swipe, crease-proof liquid eyeshadow built for bold editorial color.' };
+        }
+        if (l > 0.72) return { brand: 'Urban Decay', name: '24/7 Moondust Eyeshadow', shadeName: 'Space Cowboy', price: 24, store: 'Urban Decay', url: 'https://www.urbandecay.com/247-moondust-eyeshadow/ud1052.html', desc: 'Micro-fine wet-look champagne shimmer shadow for lid & inner corner.' };
+        return { brand: 'Danessa Myricks Beauty', name: 'Colorfix Eye, Cheek & Lip Cream', shadeName: l < 0.25 ? 'Blackout' : 'Chocolate', price: 20, store: 'Danessa Myricks', url: 'https://danessamyricksbeauty.com/products/colorfix-mattes', desc: 'Waterproof, blendable cream pigment that locks in place all day.' };
+      }
+
+      if (cat === 'blush') {
+        if (id === 'bl-terracotta' || id === 'bl-brick' || id === 'bl-tangerine') return { brand: "Juvia's Place", name: 'Blushed Liquid Blush', shadeName: 'Coral Rose', price: 18, store: "Juvia's Place", url: 'https://www.juviasplace.com/products/blushed-liquid-blush', desc: 'Ultra-pigmented, melanin-friendly warm terracotta liquid blush.' };
+        if (id === 'bl-berry' || id === 'bl-plum' || id === 'bl-raisin') return { brand: 'e.l.f. Cosmetics', name: 'Camo Liquid Blush', shadeName: 'Berry Well', price: 7, store: 'e.l.f.', url: 'https://www.elfcosmetics.com/camo-liquid-blush/300226.html', desc: 'Long-lasting, buildable deep berry liquid blush with a dewy finish.' };
+        if (id === 'bl-pink' || id === 'bl-petal') return { brand: 'Rare Beauty', name: 'Soft Pinch Liquid Blush', shadeName: 'Happy', price: 23, store: 'Rare Beauty', url: 'https://www.rarebeauty.com/products/soft-pinch-liquid-blush', desc: 'Weightless, airbrushed liquid blush that melts seamlessly into skin.' };
+        return { brand: 'NARS', name: 'Blush', shadeName: id === 'bl-coral' || id === 'bl-peach' ? 'Orgasm 777' : 'Dominate', price: 34, store: 'NARS', url: 'https://www.narscosmetics.com/USA/blush/999NAC0000181.html', desc: 'Silky, superfine micronized powder pigment for a natural flush.' };
+      }
+
+      if (cat === 'contour') {
+        if (l < 0.28) return { brand: 'Fenty Beauty', name: 'Match Stix Contour Skinstick', shadeName: 'Espresso', price: 32, store: 'Fenty Beauty', url: 'https://fentybeauty.com/products/match-stix-contour-skinstick-espresso', desc: 'Cream-to-powder matte sculpt stick crafted for rich & deep skin tones.' };
+        if (l < 0.44) return { brand: 'Fenty Beauty', name: 'Match Stix Contour Skinstick', shadeName: 'Truffle', price: 32, store: 'Fenty Beauty', url: 'https://fentybeauty.com/products/match-stix-contour-skinstick-truffle', desc: 'Seamless warm-neutral contour stick that blends without turning grey.' };
+        return { brand: 'Fenty Beauty', name: 'Match Stix Contour Skinstick', shadeName: 'Amber', price: 32, store: 'Fenty Beauty', url: 'https://fentybeauty.com/products/match-stix-contour-skinstick-amber', desc: 'Cool-undertone contour stick designed to mimic natural facial shadows.' };
+      }
+
+      if (cat === 'highlighter') {
+        if (id === 'hl-diamond' || id === 'hl-pearl') return { brand: 'Danessa Myricks Beauty', name: 'Dew Wet Balm', shadeName: 'Clear', price: 24, store: 'Danessa Myricks', url: 'https://danessamyricksbeauty.com/products/dew-wet-balm', desc: 'Translucent glass-skin glossy balm for an effortless, glitter-free sheen.' };
+        if (id === 'hl-bronze' || id === 'hl-copper' || id === 'hl-cocoa' || id === 'hl-amber') return { brand: 'Fenty Beauty', name: 'Killawatt Freestyle Highlighter', shadeName: 'Ginger Binge / Moscow Mule', price: 40, store: 'Fenty Beauty', url: 'https://fentybeauty.com/products/killawatt-freestyle-highlighter-ginger-binge-moscow-mule', desc: 'Cream-powder golden copper radiance that melts into medium-deep & deep skin.' };
+        return { brand: 'Hourglass', name: 'Vanish Flash Highlighting Stick', shadeName: id === 'hl-champagne' || id === 'hl-gold' ? 'Champagne Flash' : 'Pink Flash', price: 48, store: 'Hourglass', url: 'https://www.hourglasscosmetics.com/products/vanish-flash-highlighting-stick', desc: 'Soft-focus champagne glow stick with seamless second-skin luminosity.' };
+      }
+
+      if (cat === 'foundation') {
+        const fentyShade = l > 0.78 ? '120' : l > 0.62 ? '240' : l > 0.42 ? '370' : l > 0.24 ? '445' : '490';
+        return { brand: 'Haus Labs', name: 'Triclone Skin Tech Foundation', shadeName: `Shade ${fentyShade} Equivalent`, price: 49, store: 'Haus Labs', url: 'https://www.hauslabs.com/products/triclone-skin-tech-medium-coverage-foundation', desc: 'Weightless, fermented-arnica serum foundation in 51 true-to-tone shades.' };
+      }
+
+      if (cat === 'brows') {
+        if (id === 'br-rose' || id === 'br-cobalt' || id === 'br-amethyst') {
+          return { brand: 'Danessa Myricks Beauty', name: 'Colorfix Matte Cream', shadeName: id === 'br-cobalt' ? 'Primary Blue' : id === 'br-amethyst' ? 'Plum Wine' : 'Fruit Punch', price: 20, store: 'Danessa Myricks', url: 'https://danessamyricksbeauty.com/products/colorfix-mattes', desc: 'Waterproof editorial pigment safe for tinting brows without stiffness.' };
+        }
+        const abhMap = { 'br-bleached': 'Blonde', 'br-blonde': 'Blonde', 'br-taupe': 'Taupe', 'br-soft-brown': 'Soft Brown', 'br-auburn': 'Auburn', 'br-med-brown': 'Medium Brown', 'br-dark-brown': 'Dark Brown', 'br-granite': 'Granite', 'br-jet': 'Ebony' };
+        return { brand: 'Anastasia Beverly Hills', name: 'Dipbrow Gel', shadeName: abhMap[id] || 'Medium Brown', price: 20, store: 'Anastasia Beverly Hills', url: 'https://www.anastasiabeverlyhills.com/products/dipbrow-gel', desc: 'Highly pigmented, waterproof tinted brow gel that colors every hair naturally.' };
+      }
+
+      if (cat === 'lipstick') {
+        if (id === 'lp-berry' || id === 'lp-wine') return { brand: 'Clinique', name: 'Almost Lipstick', shadeName: 'Black Honey', price: 25, store: 'Clinique', url: 'https://www.clinique.com/product/1605/4772/makeup/lipsticks/almost-lipstick-in-black-honey', desc: 'Cult-classic sheer berry-merlot balm-lipstick that flatters every skin tone.' };
+        if (id === 'lp-crimson' || id === 'lp-ruby') return { brand: 'Charlotte Tilbury', name: 'Matte Revolution Lipstick', shadeName: 'Hollywood Vixen', price: 35, store: 'Charlotte Tilbury', url: 'https://www.charlottetilbury.com/us/product/matte-revolution-hollywood-vixen', desc: 'Luminous blue-toned Hollywood crimson matte lipstick.' };
+        if (id === 'lp-bare' || id === 'lp-caramel' || id === 'lp-cocoa' || id === 'lp-espresso') {
+          return { brand: 'Fenty Beauty', name: 'Gloss Bomb Universal Lip Luminizer', shadeName: id === 'lp-espresso' || id === 'lp-cocoa' ? 'Hot Chocolit' : 'Fenty Glow', price: 21, store: 'Fenty Beauty', url: 'https://fentybeauty.com/products/gloss-bomb-universal-lip-luminizer-fenty-glow', desc: 'Conditioning shea-butter shimmer gloss in universal warm neutrals.' };
+        }
+        return { brand: 'MAC Cosmetics', name: 'M·A·Cximal Silky Matte Lipstick', shadeName: id === 'lp-terracotta' || id === 'lp-brick' ? 'Chili' : id === 'lp-plum' ? 'Diva' : 'Mehr', price: 25, store: 'MAC', url: 'https://www.maccosmetics.com/product/13854/123863/products/makeup/lips/lipstick/macximal-silky-matte-lipstick', desc: '12-hour full-pigment silky matte lipstick infused with coconut & shea butter.' };
+      }
+
+      if (cat === 'gemstones') {
+        return { brand: 'HALF MAGIC', name: 'Face Gems', shadeName: shade.name, price: 12, store: 'HALF MAGIC', url: 'https://halfmagicbeauty.com/products/face-gems', desc: 'Self-adhesive, reusable editorial crystal face gems designed by Euphoria MUA Donni Davy.' };
+      }
+
+      // Hair
+      if (s > 0.35) {
+        const gdyMap = { 'hr-rose': 'Ex-Girl', 'hr-violet': 'PPL Eater', 'hr-cobalt': 'Blue Ruin', 'hr-emerald': 'Kowabunga', 'hr-cherry': 'Rock Lobster', 'hr-burgundy': 'Rock Lobster' };
+        return { brand: 'Good Dye Young', name: 'Poser Paste Hair Makeup', shadeName: gdyMap[id] || 'Ex-Girl', price: 18, store: 'Good Dye Young', url: 'https://gooddyeyoung.com/products/poser-paste', desc: 'Wash-out, vegan temporary hair color paste that shows up on dark & light hair.' };
+      }
+      if (style === 'Natural Afro' || style === 'Voluminous Curls' || style === 'High Puff') {
+        return { brand: 'PATTERN Beauty', name: 'Curl Gel', shadeName: style, price: 28, store: 'PATTERN Beauty', url: 'https://patternbeauty.com/products/curl-gel', desc: 'Aloe & coconut-oil defining gel for bouncy, moisturized coils and curls.' };
+      }
+      if (style === 'Box Braids') {
+        return { brand: 'Mielle Organics', name: 'Rosemary Mint Strengthening Oil', shadeName: 'Scalp & Braids', price: 11, store: 'Mielle Organics', url: 'https://mielleorganics.com/products/rosemary-mint-oil', desc: 'Biotin-infused scalp & braid oil for lasting shine and edge nourishment.' };
+      }
+      return { brand: 'Fenty Hair', name: 'The Protective Type 5-in-1 Heat Protectant', shadeName: style || 'Universal Shine', price: 28, store: 'Fenty Beauty', url: 'https://fentybeauty.com/products/the-protective-type-5-in-1-heat-protectant-styler', desc: 'Smoothing, humidity-fighting styling cream for sleek waves and straight styles.' };
+    }
+
+    let swatchUid = 0;
+
+    function buildProductThumbSvg(cat, hex, finish = 'Matte') {
+      const uid = `sw${++swatchUid}`;
+      const hi = mixHex(hex, '#ffffff', 0.42);
+      const midHi = mixHex(hex, '#ffffff', 0.18);
+      const dk = mixHex(hex, '#080707', 0.42);
+      const deepDk = mixHex(hex, '#050505', 0.65);
+
+      const shimmerFlecks = finish === 'Shimmer' ? `
+        <g opacity="0.88">
+          <circle cx="29" cy="30" r="1.15" fill="#fffaf0"/>
+          <circle cx="43" cy="26" r="0.85" fill="${hi}"/>
+          <circle cx="51" cy="39" r="1.25" fill="#ffffff"/>
+          <circle cx="36" cy="46" r="0.95" fill="#fffaf0"/>
+          <circle cx="25" cy="44" r="0.75" fill="${hi}"/>
+          <circle cx="47" cy="51" r="0.9" fill="#ffffff"/>
+          <circle cx="39" cy="35" r="1.4" fill="#ffffff" opacity="0.7"/>
+          <circle cx="54" cy="31" r="0.7" fill="#fffaf0"/>
+        </g>` : '';
+
+      // 1. Gemstones: Faceted crystal & pearl scatter
+      if (cat === 'gemstones') {
+        return `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <defs>
+            <radialGradient id="${uid}-bg" cx="50%" cy="45%" r="60%">
+              <stop offset="0%" stop-color="#1e1c19"/><stop offset="100%" stop-color="#0d0c0b"/>
+            </radialGradient>
+            <radialGradient id="${uid}-gem" cx="32%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="38%" stop-color="${hi}"/>
+              <stop offset="78%" stop-color="${hex}"/>
+              <stop offset="100%" stop-color="${dk}"/>
+            </radialGradient>
+          </defs>
+          <rect width="80" height="80" fill="url(#${uid}-bg)"/>
+          <g fill="url(#${uid}-gem)" stroke="rgba(255,255,255,0.65)" stroke-width="0.7">
+            <polygon points="40,21 48,26 48,36 40,41 32,36 32,26"/>
+            <polygon points="24,42 30,46 30,53 24,57 18,53 18,46"/>
+            <polygon points="55,44 61,48 61,55 55,59 49,55 49,48"/>
+            <circle cx="41" cy="54" r="4.5"/>
+          </g>
+          <g stroke="#ffffff" stroke-linecap="round" opacity="0.9">
+            <path d="M40 24 v6 M37 27 h6" stroke-width="1"/>
+            <path d="M55 47 v4 M53 49 h4" stroke-width="0.8"/>
+          </g>
+        </svg>`;
+      }
+
+      // 2. Glossy Droplet / Wet Liquid Pigment (Gloss finish)
+      if (finish === 'Gloss') {
+        return `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <defs>
+            <radialGradient id="${uid}-bg" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stop-color="#1c1a17"/><stop offset="100%" stop-color="#0e0d0c"/>
+            </radialGradient>
+            <radialGradient id="${uid}-drop" cx="34%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="${hi}"/>
+              <stop offset="32%" stop-color="${hex}"/>
+              <stop offset="82%" stop-color="${dk}"/>
+              <stop offset="100%" stop-color="${deepDk}"/>
+            </radialGradient>
+            <filter id="${uid}-sh" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.65"/>
+            </filter>
+          </defs>
+          <rect width="80" height="80" fill="url(#${uid}-bg)"/>
+          <path d="M41 14 C50 27 62 39 60 52 C58 64 46 68 35 66 C22 64 17 53 21 41 C25 29 35 22 41 14 Z"
+            fill="url(#${uid}-drop)" filter="url(#${uid}-sh)"/>
+          <path d="M29 39 C26 46 28 54 35 58" fill="none" stroke="${hi}" stroke-width="2.2" stroke-linecap="round" opacity="0.35"/>
+          <path d="M35 24 C30 30 26 37 26 44 C26 46 29 46 30 43 C31 37 34 31 38 26 C39 24 37 22 35 24 Z"
+            fill="#ffffff" opacity="0.72"/>
+          <circle cx="47" cy="57" r="2.2" fill="#ffffff" opacity="0.45"/>
+          <circle cx="53" cy="24" r="3.4" fill="url(#${uid}-drop)"/>
+          <circle cx="52" cy="23" r="1.1" fill="#ffffff" opacity="0.75"/>
+        </svg>`;
+      }
+
+      // 3. Velvet Pressed Powder Swatch (Blush, Eyeshadows, Highlighter in Matte/Shimmer)
+      const isPowder = ['blush', 'eyeshadowCrease', 'eyeshadowLid', 'eyeshadowInner', 'highlighter'].includes(cat);
+      if (isPowder) {
+        return `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <defs>
+            <radialGradient id="${uid}-bg" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stop-color="#1d1b18"/><stop offset="100%" stop-color="#0e0d0c"/>
+            </radialGradient>
+            <radialGradient id="${uid}-dust" cx="50%" cy="50%" r="52%">
+              <stop offset="0%" stop-color="${hex}" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="${hex}" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="${uid}-pow" cx="38%" cy="34%" r="68%">
+              <stop offset="0%" stop-color="${finish === 'Shimmer' ? hi : midHi}"/>
+              <stop offset="55%" stop-color="${hex}"/>
+              <stop offset="100%" stop-color="${dk}"/>
+            </radialGradient>
+            <filter id="${uid}-grain" x="-15%" y="-15%" width="130%" height="130%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" result="noise"/>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+          </defs>
+          <rect width="80" height="80" fill="url(#${uid}-bg)"/>
+          <circle cx="40" cy="40" r="34" fill="url(#${uid}-dust)"/>
+          <g filter="url(#${uid}-grain)">
+            <path d="M40 16 C55 15 65 26 64 41 C63 56 53 65 39 64 C24 63 15 53 16 39 C17 24 26 17 40 16 Z"
+              fill="url(#${uid}-pow)"/>
+            <path d="M25 46 C33 54 48 55 56 44" fill="none" stroke="${deepDk}" stroke-width="3" stroke-linecap="round" opacity="0.28"/>
+            <path d="M24 31 C31 23 44 22 53 27" fill="none" stroke="${hi}" stroke-width="2.6" stroke-linecap="round" opacity="${finish === 'Shimmer' ? '0.45' : '0.22'}"/>
+          </g>
+          ${shimmerFlecks}
+        </svg>`;
+      }
+
+      // 4. Creamy Cosmetic Smear / Palette-Knife Swipe (Lipstick, Foundation, Contour, Liner, Mascara, Brows, Hair)
+      return `<svg viewBox="0 0 80 80" class="w-full h-full">
+        <defs>
+          <radialGradient id="${uid}-bg" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stop-color="#1c1a17"/><stop offset="100%" stop-color="#0e0d0c"/>
+          </radialGradient>
+          <linearGradient id="${uid}-cream" x1="15%" y1="75%" x2="85%" y2="20%">
+            <stop offset="0%" stop-color="${dk}"/>
+            <stop offset="38%" stop-color="${hex}"/>
+            <stop offset="76%" stop-color="${finish === 'Shimmer' ? hi : midHi}"/>
+            <stop offset="100%" stop-color="${hex}"/>
+          </linearGradient>
+          <filter id="${uid}-edge" x="-15%" y="-15%" width="130%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="2" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+        </defs>
+        <rect width="80" height="80" fill="url(#${uid}-bg)"/>
+        <g filter="url(#${uid}-edge)">
+          <path d="M14 55 C19 42 32 29 50 18 C57 14 66 17 66 24 C66 33 56 46 42 56 C30 65 18 66 14 61 C12 59 13 57 14 55 Z"
+            fill="url(#${uid}-cream)"/>
+          <path d="M20 55 C30 46 45 34 59 23" fill="none" stroke="${hi}" stroke-width="3.2" stroke-linecap="round" opacity="${finish === 'Shimmer' ? '0.52' : '0.32'}"/>
+          <path d="M26 59 C38 51 50 40 61 29" fill="none" stroke="${deepDk}" stroke-width="2.2" stroke-linecap="round" opacity="0.34"/>
+        </g>
+        ${shimmerFlecks}
+      </svg>`;
+    }
+
+    function getMarketMatch(cat) {
+      const st = state.makeup[cat];
+      const shade = getShade(cat, st.shadeId);
+      if (!shade && !(cat === 'hair' && st.style && st.style !== 'Model Default')) return null;
+      const effectiveShade = shade || { id: 'hr-default', name: st.style, hex: getActiveModel().hairColor };
+      const prod = selectColorMatchedProduct(cat, effectiveShade, st.style);
+      return {
+        key: `${cat}::${prod.brand}::${prod.name}::${prod.shadeName}`,
+        cat,
+        catLabel: MAKEUP_CATALOG[cat].label,
+        hex: effectiveShade.hex,
+        finish: st.finish || 'Matte',
+        ...prod
+      };
+    }
+
+    function updateShopMatchCard() {
+      const match = getMarketMatch(state.activeCategory);
+      if (!match) {
+        els.shopMatchCard.classList.add('hidden');
+        return;
+      }
+      els.shopMatchCard.classList.remove('hidden');
+      els.shopMatchThumb.innerHTML = buildProductThumbSvg(match.cat, match.hex, match.finish);
+      els.shopMatchBrand.textContent = `· ${match.brand}`;
+      els.shopMatchName.textContent = match.name;
+      els.shopMatchPrice.textContent = `$${match.price}`;
+      els.shopMatchShade.textContent = `Similar Shade: ${match.shadeName}`;
+      els.shopMatchDesc.textContent = match.desc;
+      els.shopMatchLink.href = match.url;
+      els.shopMatchLink.textContent = `Shop ${match.store} ↗`;
+    }
+
+    // =========================================================================
+    // 10. SHOPPING BAG PERSISTENCE & UI
+    // =========================================================================
+    function saveCart() {
+      try { localStorage.setItem('aura_studio_cart_v2', JSON.stringify(state.cart)); } catch (e) {}
+    }
+
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem('aura_studio_cart_v2');
+        if (raw) state.cart = JSON.parse(raw) || [];
+      } catch (e) {
+        state.cart = [];
+      }
+    }
+
+    function addToCart(match) {
+      if (!match) return;
+      const existing = state.cart.find(i => i.key === match.key);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ ...match, qty: 1 });
+      saveCart();
+      renderCartUI();
+      showToast(`Added ${match.brand} ${match.name} (${match.shadeName}) to Bag`);
+    }
+
+    function renderCartUI() {
+      const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+      els.cartBadgeCount.textContent = totalQty;
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      els.cartSubtotal.textContent = `$${subtotal.toFixed(2)}`;
+
+      if (!state.cart.length) {
+        els.cartItemsList.innerHTML = `<div class="text-center py-12 text-xs text-bone-500">Your Studio Bag is empty.<br/>Select any shade and click <span class="text-champagne-300">+ Add to Bag</span>.</div>`;
+        return;
+      }
+
+      els.cartItemsList.innerHTML = state.cart.map((item, idx) => `
+        <div class="py-3.5 first:pt-0 flex items-start gap-3">
+          <div class="w-14 h-14 rounded-sm bg-noir-900 border border-bone-100/10 flex items-center justify-center shrink-0 overflow-hidden">
+            ${buildProductThumbSvg(item.cat, item.hex, item.finish || 'Matte')}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] uppercase tracking-wider text-champagne-400 font-semibold">${item.brand}</p>
+                <p class="font-serif text-sm font-semibold text-bone-100 truncate">${item.name}</p>
+                <p class="text-[11px] text-bone-400">Shade: ${item.shadeName}</p>
+              </div>
+              <span class="text-xs font-semibold text-champagne-300 shrink-0">$${(item.price * item.qty).toFixed(0)}</span>
+            </div>
+            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-bone-100/10">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-cart-dec="${idx}" class="w-6 h-6 rounded-sm bg-noir-900 hover:bg-noir-800 border border-bone-100/10 text-xs text-bone-200">−</button>
+                <span class="text-xs font-mono w-5 text-center text-bone-200">${item.qty}</span>
+                <button type="button" data-cart-inc="${idx}" class="w-6 h-6 rounded-sm bg-noir-900 hover:bg-noir-800 border border-bone-100/10 text-xs text-bone-200">+</button>
+              </div>
+              <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-champagne-300 hover:text-champagne-200">Shop ${item.store} ↗</a>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      els.cartItemsList.querySelectorAll('[data-cart-dec]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.cartDec);
+          if (state.cart[i].qty > 1) state.cart[i].qty--;
+          else state.cart.splice(i, 1);
+          saveCart(); renderCartUI();
+        });
+      });
+      els.cartItemsList.querySelectorAll('[data-cart-inc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.cartInc);
+          state.cart[i].qty++;
+          saveCart(); renderCartUI();
+        });
+      });
+    }
+
+    function openCartDrawer() {
+      els.cartBackdrop.classList.remove('hidden');
+      els.cartDrawer.classList.remove('translate-x-full');
+    }
+    function closeCartDrawer() {
+      els.cartBackdrop.classList.add('hidden');
+      els.cartDrawer.classList.add('translate-x-full');
+    }
+
+    // =========================================================================
+    // 11. STUDIO UI BUILDERS (MODELS, TABS, SWATCHES, ACTIVE LAYERS)
+    // =========================================================================
+    function renderModelGrid() {
+      els.modelGrid.innerHTML = PRESET_MODELS.map(m => {
+        const active = state.sourceType === 'preset' && state.selectedModelId === m.id;
+        return `
+          <button type="button" data-model-id="${m.id}"
+            class="p-2.5 rounded-sm border text-left transition flex items-center gap-2.5 ${active ? 'bg-champagne-400/15 border-champagne-400/60' : 'bg-noir-900/60 border-bone-100/10 hover:border-bone-100/25'}">
+            <span class="w-8 h-8 rounded-full border border-bone-100/25 shrink-0" style="background: radial-gradient(circle at 35% 30%, ${m.skinHighlight}, ${m.skinBase} 60%, ${m.skinShadow});"></span>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-bone-100 truncate">${m.name}</p>
+              <p class="text-[10px] text-bone-400 truncate">${m.toneLabel}</p>
+            </div>
+          </button>`;
+      }).join('');
+
+      els.modelGrid.querySelectorAll('[data-model-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopWebcam();
+          state.sourceType = 'preset';
+          state.selectedModelId = btn.dataset.modelId;
+          state.landmarks = null;
+          state.smoothedLandmarks = null;
+          els.mpStatusBox.classList.add('hidden');
+          els.alignPanel.classList.add('hidden');
+          els.stageModePill.textContent = `Preset Model · ${getActiveModel().name}`;
+          renderModelGrid();
+          renderAllLayers();
+          updateShopMatchCard();
+        });
+      });
+    }
+
+    function renderQuickLooks() {
+      els.quickLooks.innerHTML = QUICK_LOOKS.map((look, idx) => `
+        <button type="button" data-look-idx="${idx}"
+          class="w-full p-3 rounded-sm bg-noir-900/60 hover:bg-noir-900 border border-bone-100/10 hover:border-champagne-400/40 text-left transition">
+          <p class="font-serif text-sm font-semibold text-bone-100">${look.name}</p>
+          <p class="text-[11px] text-bone-400 mt-0.5">${look.desc}</p>
+        </button>`).join('');
+
+      els.quickLooks.querySelectorAll('[data-look-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const look = QUICK_LOOKS[Number(btn.dataset.lookIdx)];
+          state.makeup = createEmptyMakeupState();
+          for (const [cat, cfg] of Object.entries(look.config)) {
+            state.makeup[cat] = { ...state.makeup[cat], ...cfg };
+          }
+          renderAllUI();
+          renderAllLayers();
+          showToast(`Applied "${look.name}"`);
+        });
+      });
+    }
+
+    function renderCategoryTabs() {
+      els.categoryTabs.innerHTML = CATEGORY_ORDER.map(cat => {
+        const meta = MAKEUP_CATALOG[cat];
+        const active = state.activeCategory === cat;
+        const hasVal = !!state.makeup[cat].shadeId || (cat === 'hair' && state.makeup.hair.style !== 'Model Default');
+        return `
+          <button type="button" data-cat="${cat}"
+            class="relative py-2 px-1.5 rounded-sm text-[11px] font-medium border transition truncate ${active ? 'bg-bone-100 text-noir-950 border-bone-100 font-semibold' : 'bg-noir-900/60 hover:bg-noir-850 text-bone-300 border-bone-100/10'}">
+            ${meta.short}
+            ${hasVal ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${active ? 'bg-champagne-600' : 'bg-champagne-400'}"></span>` : ''}
+          </button>`;
+      }).join('');
+
+      els.categoryTabs.querySelectorAll('[data-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeCategory = btn.dataset.cat;
+          renderCategoryTabs();
+          renderCategoryPanel();
+        });
+      });
+    }
+
+    function renderCategoryPanel() {
+      const cat = state.activeCategory;
+      const meta = MAKEUP_CATALOG[cat];
+      const st = state.makeup[cat];
+      const shade = getShade(cat, st.shadeId);
+
+      els.catTitle.textContent = meta.label;
+      els.catSelectedName.textContent = shade ? shade.name : (cat === 'hair' && st.style !== 'Model Default' ? st.style : 'None selected');
+
+      els.swatchGrid.innerHTML = meta.shades.map(s => {
+        const selected = st.shadeId === s.id;
+        return `
+          <button type="button" data-shade-id="${s.id}" title="${s.name}"
+            class="aspect-square rounded-full border-2 transition transform hover:scale-105 ${selected ? 'border-bone-100 scale-105 ring-2 ring-champagne-400/60' : 'border-bone-100/15'}"
+            style="background-color: ${s.hex};">
+          </button>`;
+      }).join('');
+
+      els.swatchGrid.querySelectorAll('[data-shade-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          st.shadeId = st.shadeId === btn.dataset.shadeId ? null : btn.dataset.shadeId;
+          renderAllUI();
+          renderAllLayers();
+        });
+      });
+
+      els.intensitySlider.value = st.intensity;
+      els.intensityValue.textContent = `${st.intensity}%`;
+      els.intensityLabel.textContent = cat === 'hair' ? 'Tint Intensity' : 'Intensity';
+
+      const finishes = ['Matte', 'Shimmer', 'Gloss'];
+      els.finishOptions.innerHTML = finishes.map(f => {
+        const act = st.finish === f;
+        return `<button type="button" data-finish="${f}"
+          class="py-1.5 rounded-sm text-[11px] font-medium border transition ${act ? 'bg-champagne-400/20 border-champagne-400 text-champagne-200' : 'bg-noir-900/60 border-bone-100/10 text-bone-400 hover:text-bone-200'}">${f}</button>`;
+      }).join('');
+      els.finishOptions.querySelectorAll('[data-finish]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          st.finish = btn.dataset.finish;
+          renderCategoryPanel();
+          renderAllLayers();
+        });
+      });
+
+      if (meta.styles && meta.styles.length) {
+        els.styleWrapper.classList.remove('hidden');
+        els.styleLabel.textContent = meta.styleLabel || 'Style';
+        els.styleOptions.innerHTML = meta.styles.map(opt => {
+          const act = st.style === opt;
+          return `<button type="button" data-style="${opt}"
+            class="px-2.5 py-1 rounded-sm text-[11px] font-medium border transition ${act ? 'bg-bone-100 text-noir-950 border-bone-100 font-semibold' : 'bg-noir-900/60 border-bone-100/10 text-bone-400 hover:text-bone-200'}">${opt}</button>`;
+        }).join('');
+        els.styleOptions.querySelectorAll('[data-style]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            st.style = btn.dataset.style;
+            renderAllUI();
+            renderAllLayers();
+          });
+        });
+      } else {
+        els.styleWrapper.classList.add('hidden');
+      }
+
+      updateShopMatchCard();
+    }
+
+    function renderActiveLayers() {
+      const items = [];
+      for (const cat of CATEGORY_ORDER) {
+        const st = state.makeup[cat];
+        const shade = getShade(cat, st.shadeId);
+        if (shade || (cat === 'hair' && st.style && st.style !== 'Model Default')) {
+          items.push({
+            cat,
+            short: MAKEUP_CATALOG[cat].short,
+            name: shade ? shade.name : st.style,
+            hex: shade ? shade.hex : getActiveModel().hairColor
+          });
+        }
+      }
+
+      els.activeLayersCount.textContent = `${items.length} active`;
+      if (!items.length) {
+        els.activeLayersList.innerHTML = `<span class="text-[11px] text-bone-500">Bare canvas — pick any shade above.</span>`;
+        return;
+      }
+
+      els.activeLayersList.innerHTML = items.map(it => `
+        <div class="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-sm bg-noir-900/60 border border-bone-100/10 text-[11px] text-bone-200">
+          <button type="button" data-jump-cat="${it.cat}" class="inline-flex items-center gap-1.5 hover:text-champagne-300 transition">
+            <span class="w-2.5 h-2.5 rounded-full border border-bone-100/30" style="background:${it.hex};"></span>
+            <span class="font-medium">${it.short}:</span>
+            <span class="text-bone-400 max-w-[90px] truncate">${it.name}</span>
+          </button>
+          <button type="button" data-clear-cat="${it.cat}" class="ml-0.5 text-bone-500 hover:text-bone-100 px-1">×</button>
+        </div>
+      `).join('');
+
+      els.activeLayersList.querySelectorAll('[data-jump-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeCategory = btn.dataset.jumpCat;
+          renderCategoryTabs();
+          renderCategoryPanel();
+        });
+      });
+      els.activeLayersList.querySelectorAll('[data-clear-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = btn.dataset.clearCat;
+          state.makeup[c].shadeId = null;
+          if (c === 'hair') state.makeup.hair.style = 'Model Default';
+          renderAllUI();
+          renderAllLayers();
+        });
+      });
+    }
+
+    function renderAllUI() {
+      renderModelGrid();
+      renderCategoryTabs();
+      renderCategoryPanel();
+      renderActiveLayers();
+    }
+
+    // =========================================================================
+    // 12. PHOTO UPLOAD, WEBCAM TRACKING, SPLIT COMPARE & EXPORT
+    // =========================================================================
+    function updateSplitClip() {
+      if (state.holdingBefore) {
+        els.makeupGroup.style.clipPath = 'inset(0 0 0 100%)';
+        els.splitHandle.classList.add('hidden');
+        els.splitBadgeBefore.classList.remove('hidden');
+        els.splitBadgeAfter.classList.add('hidden');
+        return;
+      }
+      if (state.splitCompare) {
+        const pct = (state.splitRatio * 100).toFixed(2);
+        els.makeupGroup.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        els.splitHandle.style.left = `${pct}%`;
+        els.splitHandle.classList.remove('hidden');
+        els.splitBadgeBefore.classList.remove('hidden');
+        els.splitBadgeAfter.classList.remove('hidden');
+      } else {
+        els.makeupGroup.style.clipPath = 'none';
+        els.splitHandle.classList.add('hidden');
+        els.splitBadgeBefore.classList.add('hidden');
+        els.splitBadgeAfter.classList.add('hidden');
+      }
+    }
+
+    async function handlePhotoUpload(file) {
+      if (!file) return;
+      stopWebcam();
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = async () => {
+        state.sourceType = 'photo';
+        state.uploadedImage = img;
+        state.landmarks = null;
+        state.smoothedLandmarks = null;
+        els.stageModePill.textContent = 'Uploaded Portrait';
+        renderModelGrid();
+        renderAllLayers();
+
+        const fl = await ensureFaceLandmarker('IMAGE');
+        if (fl) {
+          try {
+            const res = fl.detect(img);
+            if (res.faceLandmarks && res.faceLandmarks.length) {
+              state.landmarks = mapNormalizedLandmarks(res.faceLandmarks[0], img.width, img.height, false);
+              els.alignPanel.classList.add('hidden');
+              els.mpStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+              els.mpStatusText.textContent = 'Face Detected · Auto-Aligned';
+            } else {
+              els.alignPanel.classList.remove('hidden');
+              els.mpStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+              els.mpStatusText.textContent = 'No face found · Use manual align';
+            }
+          } catch (e) {
+            els.alignPanel.classList.remove('hidden');
+          }
+          renderAllLayers();
+        }
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    function stopWebcam() {
+      if (state.videoRafId) {
+        cancelAnimationFrame(state.videoRafId);
+        state.videoRafId = null;
+      }
+      if (state.webcamStream) {
+        state.webcamStream.getTracks().forEach(t => t.stop());
+        state.webcamStream = null;
+      }
+      state.webcamFrozen = false;
+      state.frozenFrameCanvas = null;
+      els.webcamBtnText.textContent = 'Webcam';
+      els.btnFreeze.classList.add('hidden');
+      els.btnFreeze.textContent = 'Freeze Frame';
+    }
+
+    async function startWebcam() {
+      stopWebcam();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } },
+          audio: false
+        });
+        state.webcamStream = stream;
+        state.sourceType = 'webcam';
+        state.landmarks = null;
+        state.smoothedLandmarks = null;
+        els.webcamVideo.srcObject = stream;
+        await els.webcamVideo.play();
+        els.webcamBtnText.textContent = 'Stop Cam';
+        els.btnFreeze.classList.remove('hidden');
+        els.stageModePill.textContent = 'Live Webcam';
+        renderModelGrid();
+
+        await ensureFaceLandmarker('VIDEO');
+
+        const loop = () => {
+          if (state.sourceType !== 'webcam') return;
+          if (!state.webcamFrozen && els.webcamVideo.readyState >= 2) {
+            const now = performance.now();
+            if (state.faceLandmarker && state.mpMode === 'VIDEO' && els.webcamVideo.currentTime !== state.lastVideoTime) {
+              state.lastVideoTime = els.webcamVideo.currentTime;
+              try {
+                const res = state.faceLandmarker.detectForVideo(els.webcamVideo, now);
+                if (res.faceLandmarks && res.faceLandmarks.length) {
+                  const mapped = mapNormalizedLandmarks(
+                    res.faceLandmarks[0],
+                    els.webcamVideo.videoWidth || 640,
+                    els.webcamVideo.videoHeight || 480,
+                    true
+                  );
+                  state.landmarks = smoothLandmarks(mapped);
+                }
+              } catch (e) {}
+            }
+            renderAllLayers();
+          }
+          state.videoRafId = requestAnimationFrame(loop);
+        };
+        state.videoRafId = requestAnimationFrame(loop);
+      } catch (err) {
+        showToast('Webcam permission denied or unavailable.');
+      }
+    }
+
+    function renderCompositePortraitCanvas() {
+      const out = document.createElement('canvas');
+      out.width = VIRTUAL_W;
+      out.height = VIRTUAL_H;
+      const octx = out.getContext('2d');
+      const order = ['base','hair','foundation','contour','blush','highlighter','brows','eyeshadowCrease','eyeshadowLid','eyeshadowInner','eyeliner','waterline','mascara','lipstick','specular','gemstones'];
+      for (const k of order) {
+        const mode = canvases[k].style.mixBlendMode;
+        octx.globalCompositeOperation = (mode && mode !== 'normal') ? mode : 'source-over';
+        octx.drawImage(canvases[k], 0, 0);
+      }
+      octx.globalCompositeOperation = 'source-over';
+      return out;
+    }
+
+    function exportCompositePng() {
+      const out = renderCompositePortraitCanvas();
+      const a = document.createElement('a');
+      a.download = `maison-vera-makeup-${Date.now()}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+      showToast('Exported high-res PNG');
+    }
+
+    function exportLookCardPng() {
+      const portrait = renderCompositePortraitCanvas();
+      const matches = [];
+      for (const cat of CATEGORY_ORDER) {
+        const m = getMarketMatch(cat);
+        if (m) matches.push(m);
+      }
+
+      const cardW = 900;
+      const portraitW = 600;
+      const portraitH = 800;
+      const headerH = 128;
+      const recipeTitleH = 74;
+      const rowH = 66;
+      const emptyBlockH = 72;
+      const footerH = 86;
+      const listH = matches.length ? matches.length * rowH : emptyBlockH;
+      const cardH = headerH + portraitH + recipeTitleH + listH + footerH;
+
+      const out = document.createElement('canvas');
+      out.width = cardW;
+      out.height = cardH;
+      const c = out.getContext('2d');
+
+      // Matte Noir Background & Champagne Frame
+      c.fillStyle = '#0a0a0a';
+      c.fillRect(0, 0, cardW, cardH);
+
+      c.strokeStyle = 'rgba(201, 169, 110, 0.35)';
+      c.lineWidth = 1.5;
+      c.strokeRect(26, 26, cardW - 52, cardH - 52);
+
+      // Editorial Masthead
+      c.fillStyle = '#f5f2eb';
+      c.textAlign = 'center';
+      c.font = '600 36px "Cormorant Garamond", Georgia, serif';
+      c.fillText('M A I S O N  V É R A', cardW / 2, 74);
+
+      const subjectLabel = state.sourceType === 'preset'
+        ? `LOOK RECIPE  ·  ${getActiveModel().name.toUpperCase()}`
+        : 'LOOK RECIPE  ·  CUSTOM PORTRAIT';
+      c.fillStyle = '#c9a96e';
+      c.font = '500 12px "DM Sans", system-ui, sans-serif';
+      c.fillText(subjectLabel, cardW / 2, 102);
+
+      // Centered Finished Portrait
+      const px = (cardW - portraitW) / 2;
+      const py = headerH;
+      c.drawImage(portrait, px, py, portraitW, portraitH);
+      c.strokeStyle = 'rgba(245, 242, 235, 0.16)';
+      c.lineWidth = 1;
+      c.strokeRect(px, py, portraitW, portraitH);
+
+      // Product Recipe Header
+      const listTop = py + portraitH + 22;
+      c.strokeStyle = 'rgba(201, 169, 110, 0.35)';
+      c.beginPath();
+      c.moveTo(80, listTop);
+      c.lineTo(cardW - 80, listTop);
+      c.stroke();
+
+      c.textAlign = 'left';
+      c.fillStyle = '#c9a96e';
+      c.font = '600 12px "DM Sans", system-ui, sans-serif';
+      c.fillText('MATCHED PRODUCTS & SHADES', 80, listTop + 32);
+
+      const totalEst = matches.reduce((sum, item) => sum + item.price, 0);
+      c.textAlign = 'right';
+      c.fillStyle = '#9e978b';
+      c.font = '500 12px "DM Sans", system-ui, sans-serif';
+      c.fillText(matches.length ? `${matches.length} ITEMS · EST. $${totalEst}` : 'BARE CANVAS', cardW - 80, listTop + 32);
+
+      // Product Rows
+      let y = listTop + recipeTitleH;
+      if (!matches.length) {
+        c.textAlign = 'center';
+        c.fillStyle = '#736e65';
+        c.font = '400 14px "DM Sans", system-ui, sans-serif';
+        c.fillText('No makeup layers applied — bare studio portrait.', cardW / 2, y + 18);
+      } else {
+        matches.forEach((m, idx) => {
+          const rowMidY = y + 12;
+
+          // Color Swatch Circle
+          c.save();
+          c.fillStyle = m.hex;
+          c.beginPath();
+          c.arc(96, rowMidY, 13, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = 'rgba(245, 242, 235, 0.4)';
+          c.lineWidth = 1.2;
+          c.stroke();
+          c.restore();
+
+          // Category & Brand
+          c.textAlign = 'left';
+          c.fillStyle = '#c9a96e';
+          c.font = '600 10px "DM Sans", system-ui, sans-serif';
+          c.fillText(`${m.catLabel.toUpperCase()}  ·  ${m.brand.toUpperCase()}`, 124, rowMidY - 5);
+
+          // Product Name & Shade
+          c.fillStyle = '#f5f2eb';
+          c.font = '600 18px "Cormorant Garamond", Georgia, serif';
+          const titleLine = `${m.name} — ${m.shadeName}`;
+          const maxTextW = cardW - 290;
+          let trimmed = titleLine;
+          while (c.measureText(trimmed).width > maxTextW && trimmed.length > 10) {
+            trimmed = trimmed.slice(0, -2) + '…';
+          }
+          c.fillText(trimmed, 124, rowMidY + 15);
+
+          // Price
+          c.textAlign = 'right';
+          c.fillStyle = '#dfc492';
+          c.font = '600 15px "DM Sans", system-ui, sans-serif';
+          c.fillText(`$${m.price}`, cardW - 80, rowMidY + 6);
+
+          // Subtle Row Divider
+          if (idx < matches.length - 1) {
+            c.strokeStyle = 'rgba(245, 242, 235, 0.08)';
+            c.beginPath();
+            c.moveTo(80, y + 44);
+            c.lineTo(cardW - 80, y + 44);
+            c.stroke();
+          }
+
+          y += rowH;
+        });
+      }
+
+      // Editorial Footer
+      c.textAlign = 'center';
+      c.fillStyle = '#736e65';
+      c.font = '500 11px "DM Sans", system-ui, sans-serif';
+      c.fillText('MAISON VÉRA · VIRTUAL MAKEUP STUDIO', cardW / 2, cardH - 40);
+
+      const a = document.createElement('a');
+      a.download = `maison-vera-look-card-${Date.now()}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+      showToast('Exported Editorial Look Card PNG');
+    }
+
+    // =========================================================================
+    // 13. EVENT BINDINGS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      // Photo Upload & Webcam
+      els.photoInput.addEventListener('change', e => {
+        const f = e.target.files?.[0];
+        if (f) handlePhotoUpload(f);
+        e.target.value = '';
+      });
+
+      els.btnWebcam.addEventListener('click', () => {
+        if (state.sourceType === 'webcam') {
+          stopWebcam();
+          state.sourceType = 'preset';
+          state.landmarks = null;
+          state.smoothedLandmarks = null;
+          els.mpStatusBox.classList.add('hidden');
+          els.stageModePill.textContent = `Preset Model · ${getActiveModel().name}`;
+          renderModelGrid();
+          renderAllLayers();
+        } else {
+          startWebcam();
+        }
+      });
+
+      els.btnFreeze.addEventListener('click', () => {
+        if (!state.webcamFrozen) {
+          const snap = document.createElement('canvas');
+          snap.width = VIRTUAL_W;
+          snap.height = VIRTUAL_H;
+          snap.getContext('2d').drawImage(canvases.base, 0, 0);
+          state.frozenFrameCanvas = snap;
+          state.webcamFrozen = true;
+          els.btnFreeze.textContent = 'Resume Live Video';
+          showToast('Frame frozen — refine your makeup freely');
+        } else {
+          state.webcamFrozen = false;
+          state.frozenFrameCanvas = null;
+          els.btnFreeze.textContent = 'Freeze Frame';
+        }
+      });
+
+      // Manual Align Sliders
+      const onAlignChange = () => {
+        state.align.scale = Number(els.alignScale.value) / 100;
+        state.align.x = Number(els.alignX.value);
+        state.align.y = Number(els.alignY.value);
+        els.alignScaleVal.textContent = `${els.alignScale.value}%`;
+        els.alignXVal.textContent = els.alignX.value;
+        els.alignYVal.textContent = els.alignY.value;
+        renderAllLayers();
+      };
+      els.alignScale.addEventListener('input', onAlignChange);
+      els.alignX.addEventListener('input', onAlignChange);
+      els.alignY.addEventListener('input', onAlignChange);
+      els.btnAlignReset.addEventListener('click', () => {
+        els.alignScale.value = 100;
+        els.alignX.value = 0;
+        els.alignY.value = 0;
+        onAlignChange();
+      });
+
+      // Intensity Slider & Clear Category
+      els.intensitySlider.addEventListener('input', e => {
+        const val = Number(e.target.value);
+        state.makeup[state.activeCategory].intensity = val;
+        els.intensityValue.textContent = `${val}%`;
+        renderAllLayers();
+      });
+
+      els.btnClearCategory.addEventListener('click', () => {
+        const c = state.activeCategory;
+        state.makeup[c].shadeId = null;
+        if (c === 'hair') state.makeup.hair.style = 'Model Default';
+        renderAllUI();
+        renderAllLayers();
+      });
+
+      // Random Look & Reset All
+      els.btnRandomLook.addEventListener('click', () => {
+        state.makeup = createEmptyMakeupState();
+        const pick = (cat) => {
+          const shades = MAKEUP_CATALOG[cat].shades;
+          return shades[Math.floor(Math.random() * shades.length)].id;
+        };
+        state.makeup.blush.shadeId = pick('blush');
+        state.makeup.highlighter.shadeId = pick('highlighter');
+        state.makeup.eyeshadowCrease.shadeId = pick('eyeshadowCrease');
+        state.makeup.eyeshadowLid.shadeId = pick('eyeshadowLid');
+        state.makeup.eyeliner.shadeId = pick('eyeliner');
+        state.makeup.mascara.shadeId = pick('mascara');
+        state.makeup.lipstick.shadeId = pick('lipstick');
+        if (Math.random() > 0.45) state.makeup.gemstones.shadeId = pick('gemstones');
+        renderAllUI();
+        renderAllLayers();
+        showToast('Generated a random studio look');
+      });
+
+      els.btnResetAll.addEventListener('click', () => {
+        state.makeup = createEmptyMakeupState();
+        renderAllUI();
+        renderAllLayers();
+        showToast('Cleared all layers');
+      });
+
+      // Split Compare & Hold Before
+      els.btnSplitCompare.addEventListener('click', () => {
+        state.splitCompare = !state.splitCompare;
+        els.btnSplitCompare.classList.toggle('bg-champagne-400/20', state.splitCompare);
+        els.btnSplitCompare.classList.toggle('border-champagne-400', state.splitCompare);
+        els.btnSplitCompare.classList.toggle('text-champagne-200', state.splitCompare);
+        updateSplitClip();
+      });
+
+      let draggingSplit = false;
+      const updateSplitFromClientX = (clientX) => {
+        const rect = els.stageWrapper.getBoundingClientRect();
+        state.splitRatio = Math.min(0.95, Math.max(0.05, (clientX - rect.left) / rect.width));
+        updateSplitClip();
+      };
+      els.splitHandle.addEventListener('pointerdown', e => {
+        draggingSplit = true;
+        els.splitHandle.setPointerCapture(e.pointerId);
+      });
+      window.addEventListener('pointermove', e => {
+        if (draggingSplit) updateSplitFromClientX(e.clientX);
+      });
+      window.addEventListener('pointerup', () => { draggingSplit = false; });
+
+      // Direct Face-Click & Hover Zone Detection on the Mirror
+      const getVirtualPoint = (clientX, clientY) => {
+        const rect = els.stageWrapper.getBoundingClientRect();
+        let vx = ((clientX - rect.left) / rect.width) * VIRTUAL_W;
+        let vy = ((clientY - rect.top) / rect.height) * VIRTUAL_H;
+        if (state.sourceType !== 'preset' && !state.landmarks) {
+          vx = (vx - (VIRTUAL_W / 2 + state.align.x)) / state.align.scale + VIRTUAL_W / 2;
+          vy = (vy - (VIRTUAL_H / 2 + state.align.y)) / state.align.scale + VIRTUAL_H / 2;
+        }
+        return { vx, vy };
+      };
+
+      const pointInPtsBox = (vx, vy, pts, padX, padY) => {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of pts) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+        return vx >= minX - padX && vx <= maxX + padX && vy >= minY - padY && vy <= maxY + padY;
+      };
+
+      const detectFaceZoneAt = (vx, vy) => {
+        if (state.landmarks) {
+          const lm = state.landmarks;
+          const m = getLiveFaceMetrics(lm);
+          if (pointInPtsBox(vx, vy, getPts(lm, MP_INDICES.lipsOuter), m.faceW * 0.04, m.faceW * 0.04)) {
+            return { cat: 'lipstick', label: 'Lips' };
+          }
+          if (
+            pointInPtsBox(vx, vy, getPts(lm, [...MP_INDICES.leftEyeUpper, ...MP_INDICES.leftEyeLower]), m.faceW * 0.05, m.faceW * 0.075) ||
+            pointInPtsBox(vx, vy, getPts(lm, [...MP_INDICES.rightEyeUpper, ...MP_INDICES.rightEyeLower]), m.faceW * 0.05, m.faceW * 0.075)
+          ) {
+            return { cat: 'eyeshadowLid', label: 'Eyes' };
+          }
+          if (
+            pointInPtsBox(vx, vy, getPts(lm, MP_INDICES.leftBrow), m.faceW * 0.03, m.faceW * 0.045) ||
+            pointInPtsBox(vx, vy, getPts(lm, MP_INDICES.rightBrow), m.faceW * 0.03, m.faceW * 0.045)
+          ) {
+            return { cat: 'brows', label: 'Brows' };
+          }
+          if (
+            Math.hypot(vx - lm[50].x, vy - lm[50].y) <= m.faceW * 0.22 ||
+            Math.hypot(vx - lm[280].x, vy - lm[280].y) <= m.faceW * 0.22
+          ) {
+            return { cat: 'blush', label: 'Cheeks' };
+          }
+          if (vy < lm[10].y && vy > lm[10].y - m.faceW * 0.55 && Math.abs(vx - lm[10].x) < m.faceW * 0.72) {
+            return { cat: 'hair', label: 'Hair' };
+          }
+          return null;
+        }
+
+        // Preset Model (and un-tracked photo) regions
+        if (((vx - 300) / 56) ** 2 + ((vy - 490) / 28) ** 2 <= 1) {
+          return { cat: 'lipstick', label: 'Lips' };
+        }
+        if (
+          ((vx - 230) / 42) ** 2 + ((vy - 338) / 22) ** 2 <= 1 ||
+          ((vx - 370) / 42) ** 2 + ((vy - 338) / 22) ** 2 <= 1
+        ) {
+          return { cat: 'eyeshadowLid', label: 'Eyes' };
+        }
+        if (
+          (vx >= 184 && vx <= 272 && vy >= 284 && vy <= 315) ||
+          (vx >= 328 && vx <= 416 && vy >= 284 && vy <= 315)
+        ) {
+          return { cat: 'brows', label: 'Brows' };
+        }
+        if (
+          ((vx - 216) / 54) ** 2 + ((vy - 406) / 52) ** 2 <= 1 ||
+          ((vx - 384) / 54) ** 2 + ((vy - 406) / 52) ** 2 <= 1
+        ) {
+          return { cat: 'blush', label: 'Cheeks' };
+        }
+        const outsideFace = ((vx - 300) / 132) ** 2 + ((vy - 365) / 198) ** 2 > 1;
+        const inCrown = vy >= 76 && vy <= 220 && vx >= 130 && vx <= 470;
+        const inSideHair = vy > 220 && vy <= 660 && ((vx >= 114 && vx <= 182) || (vx >= 418 && vx <= 486));
+        if (outsideFace && (inCrown || inSideHair)) {
+          return { cat: 'hair', label: 'Hair' };
+        }
+        return null;
+      };
+
+      els.stageWrapper.addEventListener('pointermove', e => {
+        if (draggingSplit || e.target === els.splitHandle || els.splitHandle.contains(e.target)) {
+          els.faceZoneHint.classList.add('hidden');
+          return;
+        }
+        const { vx, vy } = getVirtualPoint(e.clientX, e.clientY);
+        const zone = detectFaceZoneAt(vx, vy);
+        if (zone) {
+          els.stageWrapper.style.cursor = 'pointer';
+          els.faceZoneHint.textContent = `Edit ${zone.label}`;
+          els.faceZoneHint.classList.remove('hidden');
+        } else {
+          els.stageWrapper.style.cursor = 'default';
+          els.faceZoneHint.classList.add('hidden');
+        }
+      });
+
+      els.stageWrapper.addEventListener('pointerleave', () => {
+        els.stageWrapper.style.cursor = 'default';
+        els.faceZoneHint.classList.add('hidden');
+      });
+
+      els.stageWrapper.addEventListener('click', e => {
+        if (draggingSplit || e.target === els.splitHandle || els.splitHandle.contains(e.target)) return;
+        const { vx, vy } = getVirtualPoint(e.clientX, e.clientY);
+        const zone = detectFaceZoneAt(vx, vy);
+        if (!zone) return;
+        state.activeCategory = zone.cat;
+        renderCategoryTabs();
+        renderCategoryPanel();
+        showToast(`Editing ${zone.label}`);
+      });
+
+      const startHold = () => { state.holdingBefore = true; updateSplitClip(); };
+      const endHold = () => { if (state.holdingBefore) { state.holdingBefore = false; updateSplitClip(); } };
+      els.btnHoldBefore.addEventListener('pointerdown', startHold);
+      window.addEventListener('pointerup', endHold);
+      window.addEventListener('pointercancel', endHold);
+
+      // Vanity Mirror Lighting Switcher
+      const applyLightingMode = (mode) => {
+        state.lightingMode = mode;
+        els.stageWrapper.classList.remove('lighting-daylight', 'lighting-golden', 'lighting-candle', 'lighting-flash');
+        els.stageWrapper.classList.add(`lighting-${mode}`);
+        els.lightingSwitcher.querySelectorAll('[data-lighting]').forEach(btn => {
+          const active = btn.dataset.lighting === mode;
+          btn.classList.toggle('bg-bone-100', active);
+          btn.classList.toggle('text-noir-950', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('text-bone-400', !active);
+          btn.classList.toggle('hover:text-bone-100', !active);
+          btn.classList.toggle('hover:bg-noir-850', !active);
+        });
+      };
+      els.lightingSwitcher.querySelectorAll('[data-lighting]').forEach(btn => {
+        btn.addEventListener('click', () => applyLightingMode(btn.dataset.lighting));
+      });
+      applyLightingMode(state.lightingMode);
+
+      // Export Menu Popover
+      els.btnExport.addEventListener('click', e => {
+        e.stopPropagation();
+        els.settingsPopover.classList.add('hidden');
+        els.exportPopover.classList.toggle('hidden');
+      });
+      els.btnExportPng.addEventListener('click', () => {
+        els.exportPopover.classList.add('hidden');
+        exportCompositePng();
+      });
+      els.btnExportLookCard.addEventListener('click', () => {
+        els.exportPopover.classList.add('hidden');
+        exportLookCardPng();
+      });
+
+      // Studio Settings Popover & Mesh Toggle
+      els.btnStudioSettings.addEventListener('click', e => {
+        e.stopPropagation();
+        els.exportPopover.classList.add('hidden');
+        els.settingsPopover.classList.toggle('hidden');
+      });
+      els.btnCloseSettings.addEventListener('click', () => {
+        els.settingsPopover.classList.add('hidden');
+      });
+      els.btnToggleMesh.addEventListener('click', () => {
+        state.showMesh = !state.showMesh;
+        els.btnToggleMesh.textContent = state.showMesh ? 'On' : 'Off';
+        els.btnToggleMesh.classList.toggle('bg-champagne-400/20', state.showMesh);
+        els.btnToggleMesh.classList.toggle('border-champagne-400', state.showMesh);
+        els.btnToggleMesh.classList.toggle('text-champagne-200', state.showMesh);
+        renderMeshLayer();
+      });
+
+      document.addEventListener('click', e => {
+        if (!els.exportPopover.classList.contains('hidden') && !els.exportPopover.contains(e.target) && !els.btnExport.contains(e.target)) {
+          els.exportPopover.classList.add('hidden');
+        }
+        if (!els.settingsPopover.classList.contains('hidden') && !els.settingsPopover.contains(e.target) && !els.btnStudioSettings.contains(e.target)) {
+          els.settingsPopover.classList.add('hidden');
+        }
+      });
+
+      // Shopping Bag Actions
+      els.btnAddMatchCart.addEventListener('click', () => {
+        const m = getMarketMatch(state.activeCategory);
+        if (m) addToCart(m);
+      });
+
+      els.btnAddLookCart.addEventListener('click', () => {
+        let added = 0;
+        for (const cat of CATEGORY_ORDER) {
+          const m = getMarketMatch(cat);
+          if (m) {
+            const existing = state.cart.find(i => i.key === m.key);
+            if (existing) existing.qty += 1;
+            else state.cart.push({ ...m, qty: 1 });
+            added++;
+          }
+        }
+        if (!added) {
+          showToast('Apply at least one makeup layer first.');
+          return;
+        }
+        saveCart();
+        renderCartUI();
+        openCartDrawer();
+        showToast(`Added ${added} matched products to Bag`);
+      });
+
+      els.btnOpenCart.addEventListener('click', openCartDrawer);
+      els.btnCloseCart.addEventListener('click', closeCartDrawer);
+      els.cartBackdrop.addEventListener('click', closeCartDrawer);
+
+      els.btnClearCart.addEventListener('click', () => {
+        state.cart = [];
+        saveCart();
+        renderCartUI();
+        showToast('Cleared Studio Bag');
+      });
+
+      els.btnCopyCart.addEventListener('click', async () => {
+        if (!state.cart.length) {
+          showToast('Your Studio Bag is empty.');
+          return;
+        }
+        const lines = state.cart.map(i => `• ${i.brand} ${i.name} (${i.shadeName}) x${i.qty} — $${i.price * i.qty}\n  ${i.url}`);
+        const text = `MAISON VÉRA · Studio Shopping List\n\n${lines.join('\n')}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Copied shopping list to clipboard');
+        } catch (e) {
+          showToast('Could not access clipboard');
+        }
+      });
+    }
+
+    // Boot Studio
+    loadCart();
+    renderQuickLooks();
+    renderAllUI();
+    renderAllLayers();
+    renderCartUI();
+    bindEvents();
+  </script>
+</body>
+</html>
